@@ -12,7 +12,7 @@ import { CacheCommitmentClaimability, DefineBenchmark, DraftBenchmarkVersion, Fo
 import { readFileSync } from 'node:fs';
 import { configureContent } from '../../src/infra/runtime';
 import { catalogueContentSource, legalSourceSha256 } from '../../src/infra/content-source';
-import type { LegalSource } from '../../src/domain/legal-render';
+import { plainText, type LegalSource } from '../../src/domain/legal-render';
 import { GetLegalDocumentText, GetSubscriptionContact } from '@pantheons/contracts/content';
 import { factsQueryOutputSchema } from '@pantheons/contracts/comms';
 import { closeDb, ensureTestFixtures, withRollback, type Harness } from './harness';
@@ -470,7 +470,7 @@ test('content.legal_text_round_trips_from_the_published_catalogue (app side): pu
       const actor = { kind: 'staff' as const, userId: s.userId, staffRoles: ['legal_approver'], sessionId: s.sessionId, aal: 'aal2' as const, correlationId: uuid(), locale: 'en', timeZone: 'UTC' };
       const published = await h.command(PublishLegalDocumentVersion, actor, {
         legalDocumentKey: 'terms', versionLabel: source.versionLabel, effectiveOn: today(), isMaterial: false,
-        nonMaterialReason: null, plainSummary: source.plainSummary.map((b) => (typeof b === 'string' ? b : b.prelive)),
+        nonMaterialReason: null, plainSummary: source.plainSummary.map(plainText),
         changeSummary: source.changeSummary, sourceSha256, gitCommitSha: 'f'.repeat(40),
         approvedByStaffId: s.staffMemberId, reasonCode: 'clarification', reasoning: 'First publication.',
       });

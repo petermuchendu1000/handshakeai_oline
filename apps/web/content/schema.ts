@@ -47,9 +47,48 @@ function normaliseVariant(text: string): string {
   return text.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-/** Plain text or gated text. Plain text never states a commitment as a promise. */
-export const TextSchema = z.union([z.string().min(1), GatedSchema]);
+/**
+ * A sentence whose truth depends on whether we have launched, not on whether a commitment is
+ * claimable.
+ *
+ * The site is written before it opens, so dozens of sentences carry the fact somewhere in them:
+ * applications are not open, the agreement is a draft, those subprocessors are the ones we plan to
+ * use. A commitment gate is the wrong tool for them, because none of them is a commitment: nothing
+ * in A-27 says whether the doors are open. Writing both variants into the catalogue puts the same
+ * discipline on them as on a gate. `prelaunch` is what the site says today. `live` is what the same
+ * sentence says once we are running, and it reaches a page only in a demo build, which is refused
+ * outright when `ENVIRONMENT=production`.
+ *
+ * It is not an escape hatch from the gates: a launch pair carrying a commitment phrase fails the
+ * same check a plain string would, in either variant.
+ */
+export const LaunchedSchema = z
+  .strictObject({
+    /** Stable key, same shape as a gate's, so a pair can be found from the rendered page. */
+    launch: z.string().regex(/^[MS]-\d{2}\.[a-z0-9.-]+$/),
+    live: z.string().min(1),
+    prelaunch: z.string().min(1),
+  })
+  .refine((v) => normaliseVariant(v.live) !== normaliseVariant(v.prelaunch), {
+    error: 'A launch pair\'s two variants must say different things.',
+    path: ['prelaunch'],
+  });
+export type Launched = z.infer<typeof LaunchedSchema>;
+
+/** Plain text, gated text, or a sentence that changes at launch. Plain text never states a commitment. */
+export const TextSchema = z.union([z.string().min(1), GatedSchema, LaunchedSchema]);
 export type Text = z.infer<typeof TextSchema>;
+
+/** True for the launch pair, which carries its key under `launch` rather than `gate`. */
+export function isLaunched(value: unknown): value is Launched {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'launch' in value &&
+    'live' in value &&
+    'prelaunch' in value
+  );
+}
 
 export const LinkSchema = z.strictObject({ href: z.string().min(1), label: z.string().min(1) });
 export type ContentLink = z.infer<typeof LinkSchema>;
@@ -65,7 +104,8 @@ export const BlockSchema = z.union([
   }),
   z.strictObject({
     table: z.strictObject({
-      caption: z.string().min(1),
+      /** A caption can carry "(draft)" today and not after launch, so it takes a launch pair. */
+      caption: TextSchema,
       head: z.array(z.string()).min(2),
       rows: z.array(z.array(TextSchema).min(2)).min(1),
     }),
@@ -82,8 +122,10 @@ export const CardSchema = z.strictObject({
   eyebrow: z.string().optional(),
   title: TextSchema,
   body: z.array(TextSchema).default([]),
-  /** Status chip text, e.g. "Planned". Colour never carries the meaning alone. */
-  status: z.string().optional(),
+  /** Status chip text, e.g. "Planned". Colour never carries the meaning alone, and the chip changes
+   *  at launch along with the card it sits on: "Planned" above a body that reads as running is a
+   *  card arguing with itself. */
+  status: TextSchema.optional(),
   link: LinkSchema.optional(),
 });
 export type ContentCard = z.infer<typeof CardSchema>;
@@ -147,8 +189,9 @@ export const PageSchema = z.strictObject({
   hero: HeroSchema,
   sections: z.array(SectionSchema).default([]),
   closing: ClosingSchema.optional(),
-  /** Free-form strings a page's bespoke layout needs (forms, empty states). */
-  strings: z.record(z.string(), z.string()).default({}),
+  /** Free-form strings a page's bespoke layout needs (forms, empty states). A few of them say whether we
+   *  have launched, so they take a launch pair like any other sentence. */
+  strings: z.record(z.string(), TextSchema).default({}),
 });
 export type ContentPage = z.infer<typeof PageSchema>;
 
@@ -216,8 +259,12 @@ export function collectStrings(
     value.forEach((v, i) => collectStrings(v, `${path}[${i}]`, out, gated));
   } else if (value && typeof value === 'object') {
     const isGate = 'gate' in value && 'live' in value && 'prelive' in value;
+    // A launch pair is not a gate: both of its variants are linted as ordinary public copy, so a
+    // commitment phrase cannot ride into one. Only its key is skipped.
+    const launched = isLaunched(value);
     for (const [k, v] of Object.entries(value)) {
       if (isGate && (k === 'gate' || k === 'key')) continue;
+      if (launched && k === 'launch') continue;
       collectStrings(v, path ? `${path}.${k}` : k, out, gated || isGate);
     }
   }

@@ -4,7 +4,7 @@ import { definePage, type ContentSection, type FaqEntry, type Text } from '../..
 import json from '../../../../content/pages/m-16-faq.json';
 import { FaqList, Hero, firstParam, type SearchParams } from '../../_components/sections';
 import { MarketingSite } from '../../_components/site';
-import { plainText } from '../../_components/text';
+import { plainText, resolveStrings } from '../../_components/text';
 
 /**
  * M-16 FAQ (practitioners), `/help/practitioners`. Grouped, server-rendered answers; search is a
@@ -14,9 +14,9 @@ import { plainText } from '../../_components/text';
 export const pageId = 'M-16';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 function str(key: string): string {
-  return s[key] ?? '';
+  return plainText(s[key] ?? '');
 }
 
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };

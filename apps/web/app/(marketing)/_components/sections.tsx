@@ -73,7 +73,7 @@ function Cards({ cards, level }: { cards: readonly ContentCard[]; level: 3 | 4 }
           </H>
           {card.status ? (
             <p className="mk-card__status">
-              <span className="pa-chip pa-chip--notice pa-chip--sm">{card.status}</span>
+              <span className="pa-chip pa-chip--notice pa-chip--sm"><T value={card.status} /></span>
             </p>
           ) : null}
           {card.body.map((b, bi) => (

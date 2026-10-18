@@ -11,7 +11,7 @@ import json from '../../content/pages/m-01-home.json';
 import panelRates from '../../content/panel-rates.json';
 import { FaqList, Hero, firstParam, type SearchParams } from './_components/sections';
 import { MarketingSite } from './_components/site';
-import { T } from './_components/text';
+import { T, resolveStrings } from './_components/text';
 import { ledgerBand, type LedgerBand } from './_lib/ledger-band';
 
 /**
@@ -29,7 +29,7 @@ import { ledgerBand, type LedgerBand } from './_lib/ledger-band';
 export const pageId = 'M-01';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
 

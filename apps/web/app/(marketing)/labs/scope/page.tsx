@@ -4,7 +4,7 @@ import { definePage } from '../../../../content/schema';
 import json from '../../../../content/pages/m-43-scope.json';
 import { PostForm } from '../../_components/forms';
 import { firstParam, type SearchParams } from '../../_components/sections';
-import { CopyGate } from '../../_components/text';
+import { CopyGate, plainText, resolveStrings } from '../../_components/text';
 import { t } from '@/i18n/messages';
 
 /**
@@ -16,9 +16,9 @@ import { t } from '@/i18n/messages';
 export const pageId = 'M-43';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 function str(key: string): string {
-  return s[key] ?? '';
+  return plainText(s[key] ?? '');
 }
 
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
             {str('deflection')} <span aria-hidden="true">→</span>
           </a>
         </p>
-        <h1 className="mk-hero__title">{typeof page.hero.title === 'string' ? page.hero.title : page.hero.title.prelive}</h1>
+        <h1 className="mk-hero__title">{plainText(page.hero.title)}</h1>
         <div className="mk-split">
           <aside className="mk-panel" aria-labelledby="value-title">
             <h2 className="mk-panel__title" id="value-title">

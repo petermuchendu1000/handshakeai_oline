@@ -20,7 +20,11 @@
  *      or version metadata does.
  */
 
-export type LegalText = string | { readonly gate: readonly string[]; readonly key: string; readonly live: string; readonly prelive: string };
+export type LegalText =
+  | string
+  | { readonly gate: readonly string[]; readonly key: string; readonly live: string; readonly prelive: string }
+  /** A sentence that changes at launch: hashed and rendered as its pre-launch wording (rule 1 above). */
+  | { readonly launch: string; readonly live: string; readonly prelaunch: string };
 
 export type LegalBlock =
   | { readonly p: LegalText }
@@ -28,7 +32,7 @@ export type LegalBlock =
   | { readonly list: readonly LegalText[]; readonly ordered?: boolean }
   | { readonly aside: LegalText }
   | { readonly callout: { readonly title?: string; readonly body: readonly LegalText[] } }
-  | { readonly table: { readonly caption: string; readonly head: readonly string[]; readonly rows: readonly (readonly LegalText[])[] } }
+  | { readonly table: { readonly caption: LegalText; readonly head: readonly string[]; readonly rows: readonly (readonly LegalText[])[] } }
   | { readonly dl: readonly { readonly term: string; readonly def: LegalText }[] }
   | { readonly links: readonly { readonly href: string; readonly label: string }[] };
 
@@ -47,9 +51,14 @@ export interface LegalSource {
   readonly contact: { readonly role: string; readonly email: string };
 }
 
-/** The text a gated value contributes to canonical legal copy: always the pre-live variant (rule 1 above). */
+/**
+ * The text a two-variant value contributes to canonical legal copy: always the variant the site shows before
+ * anything flips (rule 1 above). A gate contributes its pre-live wording and a launch pair its pre-launch
+ * wording, so neither a claimed commitment nor a demo build can move a hash a signature is pinned to.
+ */
 export function plainText(value: LegalText): string {
-  return typeof value === 'string' ? value : value.prelive;
+  if (typeof value === 'string') return value;
+  return 'launch' in value ? value.prelaunch : value.prelive;
 }
 
 function escapeHtml(text: string): string {
@@ -73,7 +82,7 @@ function renderBlock(block: LegalBlock): string {
   if ('table' in block) {
     const head = block.table.head.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('');
     const rows = block.table.rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(plainText(c))}</td>`).join('')}</tr>`).join('');
-    return `<table><caption>${escapeHtml(block.table.caption)}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table><caption>${escapeHtml(plainText(block.table.caption))}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   }
   if ('dl' in block) {
     return `<dl>${block.dl.map((e) => `<dt>${escapeHtml(e.term)}</dt><dd>${escapeHtml(plainText(e.def))}</dd>`).join('')}</dl>`;

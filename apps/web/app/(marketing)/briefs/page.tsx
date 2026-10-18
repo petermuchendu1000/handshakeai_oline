@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { plainText, resolveStrings } from '../_components/text';
 import { Button, EmptyState, Field, Input, Select } from '@pantheons/ui';
 import { PanelRatesSchema, definePage } from '../../../content/schema';
 import { band, money, selectRoles } from '../../../content/rates';
@@ -11,7 +12,7 @@ import { MarketingSite } from '../_components/site';
 export const pageId = 'M-04';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: page.meta.title, description: page.me
 const CATALOGUE = PanelRatesSchema.parse(panelRates);
 
 function str(key: string): string {
-  return s[key] ?? '';
+  return plainText(s[key] ?? '');
 }
 
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {

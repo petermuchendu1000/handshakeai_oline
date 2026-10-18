@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { plainText, resolveStrings } from '../_components/text';
 import { GetPublicPaySheet } from '@pantheons/contracts/pay';
 import { MoneyAmount, Table, Td, Th } from '@pantheons/ui';
 import { definePage } from '../../../content/schema';
@@ -23,9 +24,9 @@ export const pageId = 'M-10';
 export const dynamic = 'force-dynamic';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 function str(key: string): string {
-  return s[key] ?? '';
+  return plainText(s[key] ?? '');
 }
 /** Fill `{name}` placeholders in a catalogue string. */
 function fill(key: string, values: Readonly<Record<string, string>>): string {

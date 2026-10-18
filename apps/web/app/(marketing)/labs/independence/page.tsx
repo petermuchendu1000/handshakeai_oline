@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { plainText, resolveStrings } from '../../_components/text';
 import { Checkbox, Field, Heading, Input } from '@pantheons/ui';
 import type { ActorContext } from '@pantheons/kernel';
 import { definePage } from '../../../../content/schema';
@@ -23,9 +24,9 @@ export const pageId = 'M-31';
 export const dynamic = 'force-dynamic';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 function str(key: string): string {
-  return s[key] ?? '';
+  return plainText(s[key] ?? '');
 }
 
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });

@@ -5,8 +5,8 @@
  */
 import { Gate, Table, Td, Th } from '@pantheons/ui';
 import type { ReactNode } from 'react';
-import type { Block, Gated, Text } from '../../../content/schema';
-import { combinedClaimability } from '../_lib/commitments';
+import { isLaunched, type Block, type Gated, type Launched, type Text } from '../../../content/schema';
+import { combinedClaimability, demoBuild } from '../_lib/commitments';
 
 /**
  * `**like this**` inside a catalogue string renders as `<strong>`.
@@ -42,16 +42,35 @@ export function CopyGate({ value, as = 'span' }: { value: Gated; as?: 'span' | '
   );
 }
 
-/** Inline text: a plain string or a gated string. */
+/**
+ * A sentence that changes at launch (`isLaunched`): the pre-launch wording, or the running wording
+ * in a demo build. Chosen on the server, so only one of the two ever reaches the HTML.
+ */
+function launchedText(value: Launched): string {
+  return demoBuild() ? value.live : value.prelaunch;
+}
+
+/** Inline text: a plain string, a gated string, or a sentence that changes at launch. */
 export function T({ value }: { value: Text | undefined }): ReactNode {
   if (value === undefined) return null;
   if (typeof value === 'string') return emphasise(value);
+  if (isLaunched(value)) return emphasise(launchedText(value));
   return <CopyGate value={value} />;
 }
 
-/** Plain-text form of a value for attributes and metadata: always the pre-live variant. */
+/**
+ * A page's `strings` record resolved for this build, so a bespoke layout keeps reading plain strings out of it
+ * while the catalogue is free to carry a launch pair for the few lines that say whether we have opened.
+ */
+export function resolveStrings(strings: Readonly<Record<string, Text>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(strings).map(([k, v]) => [k, plainText(v)]));
+}
+
+/** Plain-text form of a value for attributes and metadata: the variant this build renders. */
 export function plainText(value: Text): string {
-  return (typeof value === 'string' ? value : value.prelive).replace(/\*\*/g, '');
+  if (typeof value === 'string') return value.replace(/\*\*/g, '');
+  const text = isLaunched(value) ? launchedText(value) : value.prelive;
+  return text.replace(/\*\*/g, '');
 }
 
 function blockKey(block: Block, index: number): string {
@@ -118,7 +137,12 @@ function BlockView({ block }: { block: Block }) {
     // native mapping of the element it sits on, which makes them true at every width, not a mobile patch.
     const role = (name: string) => (pairs ? { role: name } : {});
     return (
-      <Table caption={caption} className={pairs ? 'mk-table mk-table--pairs' : 'mk-table'} {...role('table')}>
+      <Table
+        caption={<T value={caption} />}
+        regionLabel={plainText(caption)}
+        className={pairs ? 'mk-table mk-table--pairs' : 'mk-table'}
+        {...role('table')}
+      >
         <thead {...role('rowgroup')}>
           <tr {...role('row')}>
             {head.map((h) => (

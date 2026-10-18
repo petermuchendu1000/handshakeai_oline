@@ -7,7 +7,7 @@ import fieldsJson from '../../../../../content/pages/m-03-fields.json';
 import { PostForm } from '../../../_components/forms';
 import { Section, firstParam, type SearchParams } from '../../../_components/sections';
 import { MarketingSite } from '../../../_components/site';
-import { CopyGate } from '../../../_components/text';
+import { CopyGate, plainText, resolveStrings } from '../../../_components/text';
 
 /**
  * M-19 Panel waitlist / notify me, `/panels/:field/notify`.
@@ -21,9 +21,9 @@ import { CopyGate } from '../../../_components/text';
 export const pageId = 'M-19';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 function str(key: string): string {
-  return s[key] ?? '';
+  return plainText(s[key] ?? '');
 }
 const fieldNames: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(fieldsJson.fields).map(([k, v]) => [k, v.name]),

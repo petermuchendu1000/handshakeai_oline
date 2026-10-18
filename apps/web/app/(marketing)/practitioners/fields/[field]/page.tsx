@@ -6,7 +6,7 @@ import json from '../../../../../content/pages/m-03-fields.json';
 import { MetricList } from '../../../_components/metrics';
 import { FaqList, Section } from '../../../_components/sections';
 import { MarketingSite } from '../../../_components/site';
-import { T } from '../../../_components/text';
+import { T, plainText } from '../../../_components/text';
 
 /** M-03 Field landing (template), `/practitioners/fields/:field` (MVP: medicine, law, software). */
 export const pageId = 'M-03';
@@ -20,8 +20,7 @@ function text(key: string): Text {
   return value;
 }
 function str(key: string): string {
-  const value = text(key);
-  return typeof value === 'string' ? value : value.prelive;
+  return plainText(text(key));
 }
 
 type Params = Promise<{ field: string }>;

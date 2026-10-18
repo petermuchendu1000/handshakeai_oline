@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { plainText, resolveStrings } from '../../_components/text';
 import { Checkbox, Field, Input } from '@pantheons/ui';
 import { definePage } from '../../../../content/schema';
 import json from '../../../../content/pages/m-05-listing.json';
@@ -40,10 +41,10 @@ import { MarketingSite } from '../../_components/site';
 export const pageId = 'M-05';
 
 const page = definePage(json);
-const s = page.strings;
+const s = resolveStrings(page.strings);
 
 function str(key: string): string {
-  return s[key] ?? '';
+  return plainText(s[key] ?? '');
 }
 
 /** The template's own metadata, used for a slug that names no role. */

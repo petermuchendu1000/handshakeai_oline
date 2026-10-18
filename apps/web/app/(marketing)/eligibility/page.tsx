@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { plainText, resolveStrings } from '../_components/text';
 import { Button, Card, Field, Select, StatusChip } from '@pantheons/ui';
 import type { ActorContext } from '@pantheons/kernel';
 import { CheckEligibility, ListJurisdictionEligibility } from '@pantheons/contracts/vetting';
@@ -20,8 +21,8 @@ export const pageId = 'M-13';
 export const dynamic = 'force-dynamic';
 
 const page = definePage(json);
-const s = page.strings;
-const str = (key: string): string => s[key] ?? '';
+const s = resolveStrings(page.strings);
+const str = (key: string): string => plainText(s[key] ?? '');
 
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
