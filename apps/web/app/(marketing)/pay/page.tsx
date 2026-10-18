@@ -4,6 +4,7 @@ import { MoneyAmount, Table, Td, Th } from '@pantheons/ui';
 import { definePage } from '../../../content/schema';
 import json from '../../../content/pages/m-10-pay.json';
 import { MetricList } from '../_components/metrics';
+import { demoPaySheet } from '../_lib/pay-sheet-demo';
 import { StandardPage } from '../_components/sections';
 import { MarketingSite } from '../_components/site';
 import type { ActorContext } from '@pantheons/kernel';
@@ -32,20 +33,60 @@ function fill(key: string, values: Readonly<Record<string, string>>): string {
 }
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
+/** An estimate as a person says it: "45 minutes", "2.5 hours". The card stores seconds. */
+function minutes(seconds: number): string {
+  const mins = Math.round(seconds / 60);
+  if (mins < 60) return `${mins} minutes`;
+  const hours = mins / 60;
+  const shown = Number.isInteger(hours) ? String(hours) : hours.toFixed(1).replace(/\.0$/, '');
+  return `${shown} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
 
 export default async function Page() {
-  const sheet = await runQuery(GetPublicPaySheet, anon(), {});
-  const data = sheet.ok ? sheet.value : null;
+  // `runQuery` throws rather than answering when there is no database to reach, so the page could never
+  // reach its own empty state: it 500ed. In a demo build the seeded sheet stands in; otherwise the slots
+  // stay empty, which is what this page was always written to do.
+  let sheet: Awaited<ReturnType<typeof runQuery<typeof GetPublicPaySheet>>> | null = null;
+  try {
+    sheet = await runQuery(GetPublicPaySheet, anon(), {});
+  } catch {
+    sheet = null;
+  }
+  const data = sheet?.ok ? sheet.value : demoPaySheet();
   const cards = data?.method?.cards ?? [];
   const schedule = data?.schedule;
 
+  // A pay subject and a rate unit are enum values. `rubric_author` and `item` are what the database calls
+  // them, not what a practitioner calls them, and the catalogue holds the words (`00` §13).
   const postedRates = cards.length > 0 ? (
     <Table caption={str('rates.caption')} captionHidden density="compact">
-      <thead><tr><Th>{str('rates.subject')}</Th><Th>{str('rates.rate')}</Th><Th>{str('rates.unit')}</Th></tr></thead>
+      <thead>
+        <tr>
+          <Th>{str('rates.subject')}</Th>
+          <Th>{str('rates.rate')}</Th>
+          <Th>{str('rates.unit')}</Th>
+          <Th>{str('rates.estimateCol')}</Th>
+        </tr>
+      </thead>
       <tbody>
         {cards.map((c) => (
-          <tr key={c.rateCardId}><Td>{c.paySubject}</Td><Td><MoneyAmount amountMinor={c.rateMinor} currency={c.currency} font="mono" /></Td><Td>{c.rateUnit}</Td></tr>
+          <tr key={c.rateCardId}>
+            <Td>{str(`rates.subject.${c.paySubject}`) || c.paySubject}</Td>
+            <Td>
+              <MoneyAmount amountMinor={c.rateMinor} currency={c.currency} font="mono" />
+            </Td>
+            <Td>{str(`rates.unit.${c.rateUnit}`) || c.rateUnit}</Td>
+            <Td>
+              {c.estimateMinSeconds !== null && c.estimateMaxSeconds !== null
+                ? fill('rates.estimate', {
+                    min: minutes(c.estimateMinSeconds),
+                    max: minutes(c.estimateMaxSeconds),
+                  })
+                : ''}
+            </Td>
+          </tr>
         ))}
       </tbody>
     </Table>

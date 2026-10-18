@@ -18,14 +18,17 @@ import { CopyGate } from './text';
 export type Audience = 'practitioners' | 'labs';
 
 /**
- * Three links, not six. A nav that lists everything makes the reader choose before they know what
- * they are choosing between, and six links wrapped to two lines on a laptop. These three are the
- * three questions a practitioner actually arrives with: what is this, what does it pay, and is any
- * of it true. Everything else is still one click away in the footer.
+ * Two links, not six. A nav that lists everything makes the reader choose before they know what
+ * they are choosing between, and six links wrapped to two lines on a laptop.
+ *
+ * Pay was the third, and it is the one the rest of the site already answers: the rate is on every
+ * brief card, the brief itself says what the unit pays and what the cap is, the home page's first
+ * question is whether that rate is the rate, and the Ledger publishes what people actually earned.
+ * A nav link to the pay sheet on top of all that is a fourth telling of the same thing. It stays in
+ * the footer, which is where a reader who wants the method goes looking.
  */
 const practitionerNav: readonly NavItem[] = [
   { href: '/how-it-works', label: t('component.mshell.nav.how') },
-  { href: '/pay', label: t('component.mshell.nav.pay') },
   { href: '/ledger', label: t('component.mshell.nav.ledger') },
 ];
 

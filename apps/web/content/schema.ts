@@ -372,6 +372,76 @@ export const LedgerEditionSchema = z
   });
 export type LedgerEdition = z.infer<typeof LedgerEditionSchema>;
 
+/* The seeded public pay sheet (M-10) ------------------------------------------------------ */
+
+export const PaySheetSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    method: z.strictObject({
+      versionNo: z.number().int().positive(),
+      effectiveFromAt: z.string(),
+      locationPolicy: z.enum(['parity', 'location_table']),
+      overrunCapKind: z.enum(['multiple_of_estimate_max', 'fixed_per_subject']),
+      /** `17` checks this above 10000, so a published cap always sits above the estimate. */
+      overrunCapMultipleBps: z.number().int().gt(10000),
+      protectedPremiumBps: z.number().int().nonnegative(),
+      changelog: z.string().min(10),
+      cards: z
+        .array(
+          z.strictObject({
+            paySubject: z.enum([
+              'pairwise', 'ranked', 'rubric_grade', 'rubric_author', 'reference_response', 'code',
+              'qualification', 'training', 'calibration', 'referee_review', 'screening', 'standby',
+              'background_check', 'reference_letter', 'counselling_session', 'contribution',
+            ]),
+            rateMinor: z.number().int().positive(),
+            rateUnit: z.enum(['hour', 'brief', 'item', 'review', 'module', 'unit']),
+            estimateMinSeconds: z.number().int().positive().nullable(),
+            estimateMaxSeconds: z.number().int().positive().nullable(),
+          }),
+        )
+        .min(1),
+    }),
+    schedule: z.strictObject({
+      cadence: z.string().min(1),
+      cutoffWeekday: z.number().int().min(1).max(7),
+      cutoffTimeUtc: z.string().regex(/^\d{2}:\d{2}$/),
+      payDayOffsetBusinessDays: z.number().int().positive(),
+      referenceTimeZone: z.string().min(1),
+      methodChangeHoldHours: z.number().int().positive(),
+      upcoming: z
+        .array(
+          z.strictObject({
+            periodStartAt: z.string(),
+            cutoffAt: z.string(),
+            scheduledPayOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            sendNotBeforeAt: z.string(),
+            status: z.enum(['open', 'closed', 'paid']),
+          }),
+        )
+        .min(1),
+    }),
+    rails: z
+      .array(
+        z.strictObject({
+          countryCode: z.string().length(2),
+          rail: z.enum(['stripe_connect', 'stripe_global_payouts', 'wise']),
+          payoutCurrency: z.string().regex(/^[A-Z]{3}$/),
+          feeBorneBy: z.enum(['platform', 'practitioner']),
+          speedMinBusinessDays: z.number().int().nonnegative(),
+          speedMaxBusinessDays: z.number().int().nonnegative(),
+        }),
+      )
+      .min(1),
+  })
+  .refine((s) => s.method.cards.every((c) => (c.estimateMinSeconds === null) === (c.estimateMaxSeconds === null)), {
+    message: 'an estimate has both ends or neither',
+  })
+  .refine((s) => s.rails.every((r) => r.speedMaxBusinessDays >= r.speedMinBusinessDays), {
+    message: 'a payout speed runs from its fastest to its slowest',
+  });
+export type PaySheet = z.infer<typeof PaySheetSchema>;
+
 /* What a brief pays for (M-05) ----------------------------------------------------------- */
 
 export const PayUnitSchema = z.strictObject({

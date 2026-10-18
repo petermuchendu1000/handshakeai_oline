@@ -122,6 +122,25 @@
       ]
     },
     {
+      "id": "posted-rates",
+      "title": "What the method pays, today",
+      "lede": {
+        "gate": [
+          "C17"
+        ],
+        "key": "M-10.rates.lede",
+        "live": "The rates in the published method. The same work pays the same wherever you live, and a brief carries the rate for its own role.",
+        "prelive": "Planned: the rates in the published method, the same work paying the same wherever you live, with a brief carrying the rate for its own role."
+      },
+      "tone": "default",
+      "layout": "text",
+      "blocks": [],
+      "cards": [],
+      "steps": [],
+      "faq": [],
+      "links": []
+    },
+    {
       "id": "whole-time",
       "eyebrow": "Whole-Time Pay",
       "title": {
@@ -356,6 +375,23 @@
     "rates.caption": "Posted rates",
     "rates.subject": "What is paid for",
     "rates.rate": "Rate",
-    "rates.unit": "Per"
+    "rates.unit": "Per",
+    "rates.subject.reference_response": "A question and the answer",
+    "rates.subject.rubric_author": "A grading rubric",
+    "rates.subject.pairwise": "A rated comparison",
+    "rates.subject.qualification": "Qualifying for a panel",
+    "rates.subject.training": "Training we require",
+    "rates.subject.calibration": "Calibration rounds",
+    "rates.subject.referee_review": "Reviewing another practitioner's work",
+    "rates.subject.screening": "Screening conversations",
+    "rates.subject.standby": "Standby, when we ask you to hold time",
+    "rates.unit.item": "Each",
+    "rates.unit.hour": "Hour",
+    "rates.unit.brief": "Brief",
+    "rates.unit.review": "Review",
+    "rates.unit.module": "Module",
+    "rates.unit.unit": "Unit",
+    "rates.estimate": "Estimated {min} to {max}",
+    "rates.estimateCol": "Estimate"
   }
 }

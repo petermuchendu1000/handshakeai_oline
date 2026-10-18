@@ -1,0 +1,43 @@
+{
+  "_source": "INVENTED, in the shape `pay.GetPublicPaySheet` returns, and reachable only in a demo build: `app/(marketing)/_lib/commitments.ts` renders it when COMMITMENT_GATES=claimed and refuses that outright when ENVIRONMENT=production. The real sheet comes from the published rate method version and the schedule parameters in module 17, and this file is deleted the day one is published. Every enum value is the real one from `packages/contracts/src/pay/descriptors.ts`, and the numbers agree with the rest of the site rather than being made up twice: the estimate ranges and the two-times overrun cap are `content/pay-units.json`, and the weekly cadence is the thirteen pay runs a quarter the Open Ledger's LG-ONTIME counts. A card here is the rate for work that is the same whatever your field, which is why the three per-unit subjects carry the rate the catalogue's median band midpoint ($80 an hour across 127 roles) implies for each estimate and a brief carries the rate for its own role.",
+  "method": {
+    "versionNo": 1,
+    "effectiveFromAt": "2026-07-01T00:00:00.000Z",
+    "locationPolicy": "parity",
+    "overrunCapKind": "multiple_of_estimate_max",
+    "overrunCapMultipleBps": 20000,
+    "protectedPremiumBps": 2500,
+    "changelog": "First published method. Global parity: the same work pays the same rate wherever you live. Time past the estimate is paid at the hourly equivalent up to twice the estimate.",
+    "cards": [
+      { "paySubject": "reference_response", "rateMinor": 14000, "rateUnit": "item", "estimateMinSeconds": 3600, "estimateMaxSeconds": 9000 },
+      { "paySubject": "rubric_author", "rateMinor": 24000, "rateUnit": "item", "estimateMinSeconds": 7200, "estimateMaxSeconds": 14400 },
+      { "paySubject": "pairwise", "rateMinor": 4500, "rateUnit": "item", "estimateMinSeconds": 1200, "estimateMaxSeconds": 2700 },
+      { "paySubject": "qualification", "rateMinor": 9000, "rateUnit": "hour", "estimateMinSeconds": null, "estimateMaxSeconds": null },
+      { "paySubject": "training", "rateMinor": 9000, "rateUnit": "hour", "estimateMinSeconds": null, "estimateMaxSeconds": null },
+      { "paySubject": "calibration", "rateMinor": 9000, "rateUnit": "hour", "estimateMinSeconds": null, "estimateMaxSeconds": null },
+      { "paySubject": "referee_review", "rateMinor": 11000, "rateUnit": "hour", "estimateMinSeconds": null, "estimateMaxSeconds": null },
+      { "paySubject": "screening", "rateMinor": 9000, "rateUnit": "hour", "estimateMinSeconds": null, "estimateMaxSeconds": null },
+      { "paySubject": "standby", "rateMinor": 4500, "rateUnit": "hour", "estimateMinSeconds": null, "estimateMaxSeconds": null }
+    ]
+  },
+  "schedule": {
+    "cadence": "weekly",
+    "cutoffWeekday": 1,
+    "cutoffTimeUtc": "23:59",
+    "payDayOffsetBusinessDays": 3,
+    "referenceTimeZone": "UTC",
+    "methodChangeHoldHours": 168,
+    "upcoming": [
+      { "periodStartAt": "2026-10-13T00:00:00.000Z", "cutoffAt": "2026-10-19T23:59:00.000Z", "scheduledPayOn": "2026-10-22", "sendNotBeforeAt": "2026-10-22T09:00:00.000Z", "status": "open" },
+      { "periodStartAt": "2026-10-20T00:00:00.000Z", "cutoffAt": "2026-10-26T23:59:00.000Z", "scheduledPayOn": "2026-10-29", "sendNotBeforeAt": "2026-10-29T09:00:00.000Z", "status": "open" },
+      { "periodStartAt": "2026-10-27T00:00:00.000Z", "cutoffAt": "2026-11-02T23:59:00.000Z", "scheduledPayOn": "2026-11-05", "sendNotBeforeAt": "2026-11-05T09:00:00.000Z", "status": "open" }
+    ]
+  },
+  "rails": [
+    { "countryCode": "US", "rail": "stripe_connect", "payoutCurrency": "USD", "feeBorneBy": "platform", "speedMinBusinessDays": 1, "speedMaxBusinessDays": 2 },
+    { "countryCode": "GB", "rail": "stripe_connect", "payoutCurrency": "GBP", "feeBorneBy": "platform", "speedMinBusinessDays": 1, "speedMaxBusinessDays": 3 },
+    { "countryCode": "DE", "rail": "stripe_connect", "payoutCurrency": "EUR", "feeBorneBy": "platform", "speedMinBusinessDays": 1, "speedMaxBusinessDays": 3 },
+    { "countryCode": "IN", "rail": "wise", "payoutCurrency": "INR", "feeBorneBy": "platform", "speedMinBusinessDays": 1, "speedMaxBusinessDays": 4 },
+    { "countryCode": "KE", "rail": "wise", "payoutCurrency": "KES", "feeBorneBy": "platform", "speedMinBusinessDays": 2, "speedMaxBusinessDays": 5 }
+  ]
+}

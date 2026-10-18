@@ -19,10 +19,10 @@
     "LG-PAY-MED": "up $4 on 2026-Q2",
     "LG-ACTIVE": "up 96 on 2026-Q2",
     "LG-OFFERED": "down 4 points on 2026-Q2",
-    "LG-ONTIME": "down 3 points on 2026-Q2"
+    "LG-ONTIME": "down from 100% in 2026-Q2"
   },
   "groups": [
-    { "groupKey": "pay", "metrics": ["LG-PAY-MED", "LG-PAY-RANGE", "LG-QUAL-PAID", "LG-ONTIME", "LG-LATE-COMP"] },
+    { "groupKey": "pay", "metrics": ["LG-PAY-MED", "LG-PAY-RANGE", "LG-QUAL-PAID", "LG-EST-ACT", "LG-ONTIME", "LG-LATE-COMP"] },
     { "groupKey": "work", "metrics": ["LG-OFFERED", "LG-HRS-MED"] },
     { "groupKey": "network", "metrics": ["LG-ACTIVE", "LG-TTFE"] },
     { "groupKey": "fair_endings", "metrics": ["LG-NOTICE", "LG-REMOVALS", "LG-APPEALS", "LG-RATE-CHG"] }
@@ -79,8 +79,8 @@
       "name": "Share of pay runs paid on the published date",
       "component": "value",
       "state": "published",
-      "value": { "kind": "ratio_bps", "int": "9700" },
-      "n": 34,
+      "value": { "kind": "ratio_bps", "int": "9231" },
+      "n": 13,
       "target": { "direction": "at_least", "value": "10000" },
       "plain": "Pay runs whose payouts all left on the date we published, counted against every run scheduled in the quarter. A delay at the bank counts against us.",
       "commitments": "C5"
@@ -95,6 +95,17 @@
       "n": 12,
       "plain": "What we paid practitioners because we paid them late, on top of what they were owed.",
       "commitments": "C5"
+    },
+    {
+      "key": "LG-EST-ACT",
+      "slug": "estimate-against-actual",
+      "name": "Actual time against our estimate on required steps",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "coefficient", "dec": "1.08" },
+      "n": 412,
+      "plain": "The middle practitioner took this much of the time we estimated for a required step. Above one means our estimates were short, and the time past them is still paid up to the cap.",
+      "commitments": "C1"
     },
     {
       "key": "LG-OFFERED",
@@ -224,7 +235,7 @@
   "shortfalls": [
     {
       "metricKey": "LG-ONTIME",
-      "bodyMd": "One pay run in 34 missed its published date. A bank file was submitted after the cut-off on 28 August and the payments landed the next working day. Twelve practitioners were paid late, and all twelve were paid late-payment compensation without being asked.",
+      "bodyMd": "One pay run in 13 missed its published date. A bank file was submitted after the cut-off on 28 August and the payments landed the next working day. Twelve practitioners were paid late, and all twelve were paid late-payment compensation without being asked.",
       "whatChanges": "The run is now cut four hours earlier, and the pay dashboard alerts a human when a file is still unsubmitted two hours before the deadline."
     },
     {
@@ -247,7 +258,7 @@
     { "slot": "2", "key": "LG-ACTIVE", "component": "value", "unit": "paid in the last 30 days", "sample": "of 517 admitted" },
     { "slot": "3", "key": "LG-OFFERED", "component": "value", "unit": "offered work", "sample": "of 517 available" },
     { "slot": "4", "key": "LG-QUAL-PAID", "component": "value", "unit": "of qualification time paid", "sample": "1,840 hours" },
-    { "slot": "5", "key": "LG-ONTIME", "component": "value", "unit": "of pay runs on the day", "sample": "1 of 34 late" },
+    { "slot": "5", "key": "LG-ONTIME", "component": "value", "unit": "of pay runs on the day", "sample": "1 of 13 late" },
     { "slot": "6", "key": "LG-APPEALS", "component": "reversed", "unit": "decisions reversed", "sample": "11 reviews asked for", "asCountOf": 11 }
   ]
 }
