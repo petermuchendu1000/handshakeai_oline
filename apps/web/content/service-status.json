@@ -1,0 +1,68 @@
+{
+  "_source": "The shape every status page in this market uses (components, open incidents, scheduled maintenance, recent history), with the one thing most of them leave out: what an incident meant for the person reading it, and whether their work log was credited for it. Incidents here are the ordinary kind a quarter contains: a provider outage, a slow query, a maintenance window.",
+  "asOf": "2026-10-18T09:00:00.000Z",
+  "incidents": [
+    {
+      "ref": "INC-2026-041",
+      "kind": "service",
+      "title": "Sign-in slow for about 25 minutes",
+      "status": "resolved",
+      "impact": "minor",
+      "affectedComponents": ["sign_in"],
+      "whatItMeans": "Signing in took up to 30 seconds. Work already open was not affected, and nothing was lost.",
+      "workLogCredit": false,
+      "startedAt": "2026-10-09T07:42:00.000Z",
+      "resolvedAt": "2026-10-09T08:07:00.000Z",
+      "updates": [
+        { "status": "identified", "body": "A connection pool filled after a deploy. We rolled it back.", "recordedAt": "2026-10-09T07:55:00.000Z" },
+        { "status": "resolved", "body": "Sign-in back to normal, and the pool limit is now a deploy check.", "recordedAt": "2026-10-09T08:07:00.000Z" }
+      ]
+    },
+    {
+      "ref": "INC-2026-038",
+      "kind": "service",
+      "title": "Workspace unreachable for 48 minutes",
+      "status": "resolved",
+      "impact": "major",
+      "affectedComponents": ["workspace", "work_log"],
+      "whatItMeans": "Briefs could not be opened or submitted. Time on an open brief during the outage was credited to every affected work log, without anyone having to ask.",
+      "workLogCredit": true,
+      "startedAt": "2026-09-22T13:10:00.000Z",
+      "resolvedAt": "2026-09-22T13:58:00.000Z",
+      "updates": [
+        { "status": "investigating", "body": "The workspace is returning errors. We are looking at the edge network.", "recordedAt": "2026-09-22T13:16:00.000Z" },
+        { "status": "identified", "body": "Our hosting provider is having a regional incident. We are failing over.", "recordedAt": "2026-09-22T13:31:00.000Z" },
+        { "status": "resolved", "body": "Failover is done and the workspace is back. Work logs covering the outage are credited.", "recordedAt": "2026-09-22T13:58:00.000Z" }
+      ]
+    },
+    {
+      "ref": "INC-2026-034",
+      "kind": "pay_run",
+      "title": "Weekly pay run late by one business day",
+      "status": "resolved",
+      "impact": "minor",
+      "affectedComponents": ["pay_runs"],
+      "whatItMeans": "The run of 7 September left a day after its published date because our payment provider held the batch for review. Everyone affected was told the same day, and the delay is counted against the on-time figure in the Open Ledger.",
+      "workLogCredit": false,
+      "startedAt": "2026-09-07T22:00:00.000Z",
+      "resolvedAt": "2026-09-08T16:20:00.000Z",
+      "updates": [
+        { "status": "identified", "body": "The provider flagged the batch for review. We are on it with them.", "recordedAt": "2026-09-08T07:05:00.000Z" },
+        { "status": "resolved", "body": "The batch cleared and every payout has left. The run is marked late in the quarter's figures.", "recordedAt": "2026-09-08T16:20:00.000Z" }
+      ]
+    }
+  ],
+  "maintenance": [
+    {
+      "title": "Database upgrade, read-only for up to 20 minutes",
+      "status": "scheduled",
+      "startsAt": "2026-10-25T02:00:00.000Z",
+      "endsAt": "2026-10-25T03:00:00.000Z",
+      "expectedEndAt": "2026-10-25T02:20:00.000Z",
+      "affectedComponents": ["workspace", "work_log", "client_portal"],
+      "affectedHosts": ["app", "labs"],
+      "announceFrom": "2026-10-18T09:00:00.000Z",
+      "deadlineShiftSeconds": 86400
+    }
+  ]
+}

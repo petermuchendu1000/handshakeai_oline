@@ -4,6 +4,8 @@ import { GetServiceStatus, ListIncidents, SERVICE_COMPONENTS } from '@pantheons/
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
 import { MarketingSite } from '../_components/site';
+import { demoIncidents, demoServiceStatus } from '../_lib/status-demo';
+import { payRunsOnTime } from '../_lib/ledger-demo';
 import { t, tDynamic } from '../../_platform/messages';
 
 /**
@@ -23,13 +25,31 @@ export const metadata: Metadata = { title: t('S-12.header.title'), description: 
 
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
+/**
+ * Run a query, or answer null when it cannot run at all. `runQuery` throws while it is being called, inside
+ * `getDb()`, rather than from the promise it returns, so a `.catch()` on the call never fires and this page
+ * 500ed instead of reaching its own "status unavailable" state. The call has to sit inside a `try`.
+ */
+async function attempt<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run();
+  } catch {
+    return null;
+  }
+}
+
 export default async function Page() {
   const actor = anon();
-  const [status, history] = await Promise.all([
-    runQuery(GetServiceStatus, actor, {}),
-    runQuery(ListIncidents, actor, { limit: 10, includeResolved: true }),
+  const [statusAnswer, historyAnswer] = await Promise.all([
+    attempt(() => runQuery(GetServiceStatus, actor, {})),
+    attempt(() => runQuery(ListIncidents, actor, { limit: 10, includeResolved: true })),
   ]);
+  // With no database there is no status to report, so a demo build answers from the seeded quarter.
+  const demo = demoServiceStatus();
+  const status = statusAnswer?.ok === true ? { ok: true as const, value: statusAnswer.value } : demo === null ? { ok: false as const } : { ok: true as const, value: demo };
+  const history = historyAnswer?.ok === true ? { ok: true as const, value: historyAnswer.value } : { ok: demoIncidents() !== null, value: demoIncidents() ?? [] };
   const when = (iso: string) => formatDate(iso, { timeZone: 'UTC' });
+  const onTime = payRunsOnTime();
 
   if (!status.ok) {
     return (
@@ -123,9 +143,10 @@ export default async function Page() {
         </Card>
 
         <Card title={t('S-12.payRuns.title')} headingLevel={2}>
-          {/* C5 is not claimable yet (25's register), so no on-time share is shown here. Saying the panel is not
-              available is honest; showing a figure would be a commitment claim we have not earned. */}
-          <p>{t('S-12.payRuns.unavailable')}</p>
+          {/* C5 is not claimable yet (25's register), so no on-time share is shown here: saying the panel is not
+              available is honest, and showing a figure would be a commitment claim we have not earned. A demo
+              build, where the register reports every commitment claimed, shows the seeded quarter's figure. */}
+          {onTime === null ? <p>{t('S-12.payRuns.unavailable')}</p> : <p>{t('S-12.payRuns.onTime', onTime)}</p>}
         </Card>
 
         <Card title={t('S-12.incidents.recent')} headingLevel={2}>

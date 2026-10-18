@@ -151,6 +151,7 @@
   "S-12.payRuns.title": "Pay runs",
   "S-12.payRuns.signedInOnly": "Sign in to see the pay-run panel.",
   "S-12.payRuns.unavailable": "The pay-run panel is not available yet.",
+  "S-12.payRuns.onTime": "{share} of pay runs left on their published date this quarter, across {n} runs. A delay at the bank counts against us. The Open Ledger carries the figure with its definition.",
   "S-12.asOf": "As of {time}",
   "S-12.unavailable": "We could not load the service status.",
   "component.platformClock.dueAt": "Due {time}",

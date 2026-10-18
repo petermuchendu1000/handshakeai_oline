@@ -80,3 +80,18 @@ export function editionAsQueryAnswer(): PublicLedger {
     previousQuarters: edition.previousQuarters,
   };
 }
+
+/**
+ * The quarter's on-time pay-run share, for S-12's pay-run panel, or null outside a demo build.
+ *
+ * The panel is otherwise blank because C5 is not claimable, and a share of runs paid on time is exactly the
+ * kind of claim the gate exists to hold back. In a demo build the register reports every commitment claimed,
+ * so the panel shows the figure the seeded edition published, from the same figure M-20 prints.
+ */
+export function payRunsOnTime(): { share: string; n: string } | null {
+  if (!demoBuild()) return null;
+  const figure = edition.figures.find((f) => f.key === 'LG-ONTIME');
+  if (figure === undefined || figure.value.int === undefined) return null;
+  const percent = Number(figure.value.int) / 100;
+  return { share: `${percent.toFixed(2).replace(/\.?0+$/, '')}%`, n: String(figure.n) };
+}

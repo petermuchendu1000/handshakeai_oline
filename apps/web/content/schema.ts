@@ -578,3 +578,106 @@ export const BriefRolesSchema = z.strictObject({
   _source: z.string().min(1),
   roles: z.record(z.string().regex(SLUG), BriefRoleSchema),
 });
+
+/* The seeded diligence library (M-31, M-32, L-26) ----------------------------------------- */
+
+/**
+ * The documents a trust centre publishes, in the shape `content.ListDiligenceDocuments` answers.
+ *
+ * Every row carries a status line that says what is true today. A pending row names the date it is expected and
+ * never implies the document exists; nothing here claims a certification we do not hold, which is the rule the
+ * `UploadDiligenceDocument` guard enforces server side (CNT-9).
+ */
+export const DiligenceSeedSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    /** The reply time a request gets, stated the way the market states it. */
+    responseDays: z.number().int().positive(),
+    rows: z
+      .array(
+        z.strictObject({
+          seriesKey: z.string().regex(SLUG),
+          category: z.enum([
+            'ownership', 'governance', 'exclusivity', 'security_attestation', 'segregation', 'subprocessors',
+            'insurance', 'classification_opinion', 'practitioner_agreement', 'ip_provenance', 'authenticity_policy',
+            'ai_act_support', 'open_ledger', 'litigation', 'policy', 'questionnaire_prefill',
+          ]),
+          title: z.string().min(3),
+          versionLabel: z.string().min(1),
+          documentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+          statusLine: z.string().min(20),
+          accessMode: z.enum(['public', 'signed_in_lab', 'nda_request', 'on_call']),
+          jurisdiction: z.string().nullable(),
+          expectedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+          status: z.enum(['pending', 'current']),
+        }),
+      )
+      .min(1),
+  })
+  // A document that exists is dated; one that does not says when it is expected. Neither does both, because a
+  // row with a date and an expected date is a row nobody can read.
+  .refine((d) => d.rows.every((r) => (r.status === 'current') === (r.documentOn !== null)), {
+    message: 'a current document carries its date, and a pending one carries none',
+  })
+  .refine((d) => d.rows.every((r) => (r.status === 'pending') === (r.expectedOn !== null)), {
+    message: 'a pending document says when it is expected, and a current one does not',
+  })
+  .refine((d) => new Set(d.rows.map((r) => r.seriesKey)).size === d.rows.length, {
+    message: 'a series appears once',
+  });
+export type DiligenceSeed = z.infer<typeof DiligenceSeedSchema>;
+
+/* The seeded service status (S-12) -------------------------------------------------------- */
+
+const SERVICE_COMPONENT = z.enum([
+  'sign_in', 'workspace', 'work_log', 'pay_pages', 'notifications', 'pay_runs', 'client_portal',
+  'deliveries_api', 'data_downloads', 'public_site',
+]);
+
+export const ServiceStatusSeedSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    asOf: z.string(),
+    incidents: z
+      .array(
+        z.strictObject({
+          ref: z.string().regex(/^INC-\d{4}-\d{3}$/),
+          kind: z.enum(['service', 'pay_run', 'integrity', 'personal_data_breach']),
+          title: z.string().min(5),
+          status: z.enum(['investigating', 'identified', 'monitoring', 'resolved']),
+          impact: z.enum(['none', 'minor', 'major', 'critical']),
+          affectedComponents: z.array(SERVICE_COMPONENT).min(1),
+          /** What it meant for the reader, which is the part a status page usually leaves out. */
+          whatItMeans: z.string().min(30),
+          workLogCredit: z.boolean(),
+          startedAt: z.string(),
+          resolvedAt: z.string().nullable(),
+          updates: z
+            .array(z.strictObject({ status: z.string().min(3), body: z.string().min(10), recordedAt: z.string() }))
+            .min(1),
+        }),
+      )
+      .min(1),
+    maintenance: z.array(
+      z.strictObject({
+        title: z.string().min(5),
+        status: z.enum(['scheduled', 'in_progress', 'overrunning', 'completed', 'cancelled']),
+        startsAt: z.string(),
+        endsAt: z.string(),
+        expectedEndAt: z.string(),
+        affectedComponents: z.array(SERVICE_COMPONENT).min(1),
+        affectedHosts: z.array(z.enum(['app', 'labs', 'ops', 'api'])).min(1),
+        announceFrom: z.string(),
+        deadlineShiftSeconds: z.number().int().nonnegative(),
+      }),
+    ),
+  })
+  // An incident that is over says when it ended. One that is still open does not.
+  .refine((s) => s.incidents.every((i) => (i.status === 'resolved') === (i.resolvedAt !== null)), {
+    message: 'a resolved incident carries the time it was resolved, and an open one carries none',
+  })
+  .refine((s) => new Set(s.incidents.map((i) => i.ref)).size === s.incidents.length, {
+    message: 'an incident reference appears once',
+  });
+export type ServiceStatusSeed = z.infer<typeof ServiceStatusSeedSchema>;

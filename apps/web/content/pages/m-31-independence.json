@@ -13,7 +13,7 @@
       "prelive": "Independence you will be able to check"
     },
     "status": "Ownership facts: not yet published. The company is being incorporated; this page will carry its ownership facts, with their date, once they exist and are documented.",
-    "lede": [{ "launch": "M-31.hero.lede", "live": "Who owns us, who does not, and the rules we hold ourselves to. Every fact on this page is documented, and the documents are named beside it.", "prelaunch": "We will not state ownership or governance facts until they are true and documented. This page shows what will be published and the rules we intend to hold ourselves to." }],
+    "lede": [{ "launch": "M-31.hero.lede", "live": "Who owns us, who does not, and the rules we hold ourselves to.", "prelaunch": "We will not state ownership or governance facts until they are true and documented. This page shows what will be published and the rules we intend to hold ourselves to." }],
     "primary": { "href": "#diligence", "label": "Request the diligence pack" }
   },
   "sections": [

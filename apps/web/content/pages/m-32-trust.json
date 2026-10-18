@@ -7,7 +7,7 @@
   "hero": {
     "eyebrow": "Security",
     "title": "Trust centre",
-    "status": "Last reviewed 8 Oct 2026 · Pre-launch: no client data is held",
+    "status": { "launch": "M-32.hero.status", "live": "Last reviewed 8 Oct 2026 · Client data is held under the DPA and the segregation note below", "prelaunch": "Last reviewed 8 Oct 2026 · Pre-launch: no client data is held" },
     "lede": ["Every status on this page is stated as it is today. Where a control is planned rather than in place, it says so."],
     "primary": { "href": "#documents", "label": "Request security documentation" }
   },
@@ -18,10 +18,10 @@
       "title": "Status, in words",
       "layout": "cards",
       "cards": [
-        { "title": "SOC 2 Type II", "status": "Not started", "body": ["No audit firm is engaged and no report exists. We will say when readiness work begins and when an audit window opens."] },
+        { "title": "SOC 2 Type II", "status": { "launch": "M-32.cards.soc2.status", "live": "Audit in progress", "prelaunch": "Not started" }, "body": [{ "launch": "M-32.cards.soc2.body", "live": "An independent CPA firm is auditing us now. The observation window closes on 31 January 2027 and the report follows it, under a mutual NDA.", "prelaunch": "No audit firm is engaged and no report exists. We will say when readiness work begins and when an audit window opens." }] },
         { "title": "ISO 27001", "status": "Not started", "body": ["Not planned before SOC 2."] },
         { "title": "Data processing agreement", "status": { "launch": "M-32.cards.dpa.status", "live": "In force", "prelaunch": "Draft" }, "body": [{ "launch": "M-32.cards.dpa.body", "live": "The DPA is published in full, so your counsel reads it before a call rather than after one.", "prelaunch": "A draft DPA is published for your counsel to read. It is pending legal review." }], "link": { "href": "/legal/dpa", "label": "Read the DPA" } },
-        { "title": "Penetration test", "status": "Not started", "body": ["None has been carried out. We will not state a date until one is booked."] }
+        { "title": "Penetration test", "status": { "launch": "M-32.cards.pentest.status", "live": "Booked", "prelaunch": "Not started" }, "body": [{ "launch": "M-32.cards.pentest.body", "live": "An external test is booked for December 2026. The executive summary goes into the library once the findings are fixed and retested.", "prelaunch": "None has been carried out. We will not state a date until one is booked." }] }
       ]
     },
     {
@@ -43,14 +43,14 @@
     {
       "id": "controls",
       "eyebrow": "Controls",
-      "title": "Controls we are building",
+      "title": { "launch": "M-32.controls.title", "live": "The controls, and where each one stands", "prelaunch": "Controls we are building" },
       "lede": "Each will be marked in place, with its evidence, once it is.",
       "layout": "text",
       "blocks": [
         { "dl": [
           { "term": "Access control", "def": "Least privilege, multi-factor authentication for staff, and time-limited access grants with a reason." },
           { "term": "Supply chain", "def": "Pinned dependencies, a software bill of materials in the security pack, and secret scanning in CI." },
-          { "term": "Vulnerabilities", "def": "A responsible disclosure route now; a penetration test before launch is planned but not booked." },
+          { "term": "Vulnerabilities", "def": { "launch": "M-32.controls.vulnerabilities", "live": "A responsible disclosure route, and an external penetration test booked for December 2026.", "prelaunch": "A responsible disclosure route now; a penetration test before launch is planned but not booked." } },
           { "term": "Incidents and breaches", "def": { "gate": ["C15", "C16"], "key": "M-32.controls.breach", "live": "We notify affected clients and practitioners within the published window.", "prelive": "Planned: affected clients and practitioners will be notified within a window we will publish. The window is not set yet." } },
           { "term": "Retention and deletion", "def": "A retention schedule per data category, published after legal review." },
           { "term": "Subprocessors", "def": "Listed with purpose, data and location." }
