@@ -122,9 +122,17 @@ export function middleware(request: NextRequest): NextResponse {
       ? (audienceOfQuery(request.nextUrl.searchParams) ?? audienceOfPath(pathname))
       : null;
   const remembered = request.cookies.get(AUDIENCE_COOKIE)?.value;
-  // Only a bare apex redirects. `/?do=rubric` is somebody following a link into a particular part of the home
-  // page, and sending them to the lab home instead would throw that away.
-  if (surface === 'marketing' && pathname === '/' && search === '' && remembered === 'labs') {
+  /*
+   * Only a bare apex redirects, and only when the visitor is arriving rather than moving about.
+   *
+   * `/?do=rubric` is somebody following a link into a particular part of the home page, and sending them to the
+   * lab home would throw that away. And `Sec-Fetch-Site: same-origin` means they got here from our own site: the
+   * wordmark, a footer link, or the back button out of /labs. Redirecting those would trap somebody who pressed
+   * back, and would quietly overrule a person who just clicked "home". Arriving fresh, from a bookmark, a link
+   * or the address bar, is the case this is for.
+   */
+  const arriving = (request.headers.get('sec-fetch-site') ?? 'none') !== 'same-origin';
+  if (surface === 'marketing' && pathname === '/' && search === '' && arriving && remembered === 'labs') {
     const home = NextResponse.redirect(new URL('/labs', request.url), { status: 307, headers: common });
     home.headers.set('content-security-policy', csp);
     return home;

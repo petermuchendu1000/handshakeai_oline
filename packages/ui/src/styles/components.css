@@ -1482,9 +1482,19 @@ a.pa-stepper__name {
 }
 @media (max-width: 1099px) {
   .pa-mshell__nav,
-  .pa-mshell__actions,
+  .pa-mshell__actions {
+    display: none;
+  }
+  /* The audience fork stays in the bar as far down as it fits. The two sides of the site are separate now
+     (ADR-0045), so the switch between them is the one control that may not need a menu opened first. Below
+     640px the bar has room for the wordmark and the menu button only, and the sheet carries it. */
   .pa-mshell__fork {
     display: none;
+  }
+  @media (min-width: 640px) {
+    .pa-mshell__fork {
+      display: block;
+    }
   }
   .pa-mshell__menu {
     display: block;
