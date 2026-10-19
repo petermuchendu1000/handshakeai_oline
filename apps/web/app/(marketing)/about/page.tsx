@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: page.meta.title, description: page.me
 
 export default function Page() {
   return (
-    <MarketingSite audience="practitioners" currentHref="/about">
+    <MarketingSite audience="shared" currentHref="/about">
       <StandardPage page={page} slots={{ facts: <EntityDetails /> }} />
     </MarketingSite>
   );

@@ -53,7 +53,7 @@ export default async function Page() {
 
   if (!status.ok) {
     return (
-      <MarketingSite audience="practitioners">
+      <MarketingSite audience="shared">
         <div className="mk-page" data-page-id={pageId}>
           <PageHeader title={t('S-12.header.title')} />
           <EmptyState title={t('S-12.unavailable')} icon="info" headingLevel={2} />
@@ -66,7 +66,7 @@ export default async function Page() {
   const affected = new Set(v.openIncidents.flatMap((i) => i.affectedComponents));
 
   return (
-    <MarketingSite audience="practitioners">
+    <MarketingSite audience="shared">
       <div className="mk-page" data-page-id={pageId}>
         <PageHeader title={t('S-12.header.title')} lede={t('S-12.header.lede')} />
 

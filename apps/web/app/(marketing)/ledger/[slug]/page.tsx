@@ -51,7 +51,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const detail = r?.ok === true && r.value !== null ? r.value : previewMetricDetail(slug);
   if (detail === null)
     return (
-      <MarketingSite audience="practitioners" currentHref="/ledger">
+      <MarketingSite audience="shared" currentHref="/ledger">
         <div className="mk-page" data-page-id={pageId}>
           <PageHeader title={t('M-21.notFound')} />
           <EmptyState title={t('M-21.notFound')} icon="info" />
@@ -60,7 +60,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     );
   const m = detail;
   return (
-    <MarketingSite audience="practitioners" currentHref="/ledger">
+    <MarketingSite audience="shared" currentHref="/ledger">
       <div className="mk-page" data-page-id={pageId}>
       <PageHeader title={m.name} eyebrow={`${t('M-21.eyebrow')} · ${m.key}`} />
       {m.status === 'retired' && m.retiredReason ? <p>{t('M-21.retired', { reason: m.retiredReason })}{m.successorSlug ? <> <Link href={`/ledger/${m.successorSlug}`}>{t('M-21.successor', { name: m.successorSlug })}</Link></> : null}</p> : null}

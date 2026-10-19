@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  audienceOfPath,
+  audienceOfQuery,
   isPassThroughPath,
   namesInternalShell,
   normaliseHost,
@@ -84,5 +86,37 @@ describe('shell paths', () => {
       expect(isPassThroughPath(p)).toBe(true);
     }
     for (const p of ['/', '/home', '/apis', '/w/1']) expect(isPassThroughPath(p)).toBe(false);
+  });
+});
+
+/**
+ * The audience a request declares (ADR-0045). The middleware records it so the apex can send a returning
+ * visitor back to the front door they chose, and so a page that belongs to neither side can follow them.
+ */
+describe('audience front doors', () => {
+  it('reads the audience a front door declares', () => {
+    expect(audienceOfPath('/labs')).toBe('labs');
+    expect(audienceOfPath('/labs/quality')).toBe('labs');
+    expect(audienceOfPath('/practitioners')).toBe('practitioners');
+    expect(audienceOfPath('/practitioners/fields/medicine')).toBe('practitioners');
+  });
+
+  it('declares nothing on a page that belongs to neither side', () => {
+    for (const path of ['/', '/ledger', '/legal/terms', '/about', '/status', '/credits']) {
+      expect(audienceOfPath(path)).toBeNull();
+    }
+  });
+
+  // `/labsomething` is not the lab side, and this is the check that keeps a future route from becoming it.
+  it('matches a front door, never a path that merely starts with its letters', () => {
+    expect(audienceOfPath('/labsomething')).toBeNull();
+    expect(audienceOfPath('/practitioners-guide')).toBeNull();
+  });
+
+  it('takes an explicit ?for= over anything else, and ignores a value it does not know', () => {
+    expect(audienceOfQuery(new URLSearchParams('for=labs'))).toBe('labs');
+    expect(audienceOfQuery(new URLSearchParams('for=practitioners'))).toBe('practitioners');
+    expect(audienceOfQuery(new URLSearchParams('for=everyone'))).toBeNull();
+    expect(audienceOfQuery(new URLSearchParams(''))).toBeNull();
   });
 });

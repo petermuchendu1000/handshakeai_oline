@@ -43,6 +43,36 @@ export const SURFACE_HEADER = 'x-pa-surface';
  */
 export const PATHNAME_HEADER = 'x-pa-pathname';
 export const SURFACE_COOKIE = 'pa_surface';
+/**
+ * Which front door a visitor chose, so the apex can send them back to it.
+ *
+ * The public site serves two audiences and the apex is where they part. A visitor who has already chosen
+ * should not be asked again, so clicking either side of the header fork is remembered here and the apex
+ * honours it. The cookie carries a word, never an identifier, and it is read by nothing but this routing:
+ * it is the "remember a choice you make" case the cookie policy already names, which is why there is no
+ * banner attached to it.
+ *
+ * Deciding at the edge rather than in the browser means the right page is served first, with no flash of the
+ * wrong one, and it keeps working with JavaScript off. A crawler, which carries no cookie, always gets the
+ * apex itself.
+ */
+export const AUDIENCE_COOKIE = 'pa_audience';
+export const AUDIENCES = ['practitioners', 'labs'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+
+/** The audience a path declares by being itself: the two front doors the fork points at. */
+export function audienceOfPath(pathname: string): Audience | null {
+  if (pathname === '/labs' || pathname.startsWith('/labs/')) return 'labs';
+  if (pathname === '/practitioners' || pathname.startsWith('/practitioners/')) return 'practitioners';
+  return null;
+}
+
+/** `?for=labs` or `?for=practitioners` on any page: an explicit choice that overrides the cookie. */
+export function audienceOfQuery(search: URLSearchParams): Audience | null {
+  const value = search.get('for');
+  return value === 'labs' || value === 'practitioners' ? value : null;
+}
+
 export const SURFACE_CHOOSER_PATH = '/__surface';
 
 /** Known hosts. Production names (01 §1.2), staging flat names (33 §4.1–§4.2), local (33 §3.4). */

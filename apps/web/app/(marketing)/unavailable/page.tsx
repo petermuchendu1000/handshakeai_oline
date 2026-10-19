@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const name = country ?? '';
 
   return (
-    <MarketingSite audience="practitioners" currentHref="/unavailable">
+    <MarketingSite audience="shared" currentHref="/unavailable">
       <PageHeader title={t('S-11.header.title')} lede={t('S-11.header.deck')} />
 
       {a ? (

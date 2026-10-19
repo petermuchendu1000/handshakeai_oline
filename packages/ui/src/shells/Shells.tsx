@@ -184,6 +184,7 @@ export function MarketingShell(props: MarketingShellProps) {
       <A
         href={audienceHrefs.practitioners}
         className="pa-fork__seg"
+        data-fork="practitioners"
         aria-current={audience === 'practitioners' ? 'true' : undefined}
       >
         Practitioners
@@ -191,6 +192,7 @@ export function MarketingShell(props: MarketingShellProps) {
       <A
         href={audienceHrefs.labs}
         className="pa-fork__seg"
+        data-fork="labs"
         aria-current={audience === 'labs' ? 'true' : undefined}
       >
         AI labs

@@ -24,6 +24,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
     <LegalDocumentView
       doc={doc}
       pageId={pageId}
+      audience="practitioners"
       framing="marketing"
       before={
         back ? (

@@ -19,7 +19,9 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   return (
     <LegalDocumentView
       doc={doc}
-      audience="labs"
+      // A security researcher is neither a practitioner nor a client, so this page keeps the chrome of
+      // whoever is reading it rather than handing everybody the lab footer.
+      audience="shared"
       after={
         <section aria-labelledby="report-form-title" className="mk-clause">
           <h2 className="mk-clause__title" id="report-form-title">

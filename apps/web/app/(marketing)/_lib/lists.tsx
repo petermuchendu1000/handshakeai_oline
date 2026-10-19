@@ -59,7 +59,7 @@ export function ListResultPage({
   action?: { href: string; label: string } | undefined;
 }) {
   return (
-    <MarketingSite audience="practitioners">
+    <MarketingSite audience="shared">
       <div className="mk-page mk-narrow">
         <Banner tone={tone} title={title} live="polite">
           {children}

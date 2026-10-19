@@ -19,7 +19,7 @@ export function MarketingNotFound() {
     ['/labs', 'S-06.cards.labs'],
   ] as const;
   return (
-    <MarketingSite audience="practitioners">
+    <MarketingSite audience="shared">
       <div className="mk-state" data-page-id="S-06">
         <p className="pa-eyebrow">{t('S-06.eyebrow')}</p>
         <h1 className="mk-doc__title">{t('S-06.title')}</h1>

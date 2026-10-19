@@ -14,7 +14,9 @@ import { t } from '@/i18n/messages';
  * ordinary way to do that on the web, and it is the same information with nothing dropped.
  */
 export const pageId = 'M-25';
-export const dynamic = 'force-static';
+// The footer follows the reader's side of the site (ADR-0045), which is a cookie read, so the page renders
+// per request. It holds no data of its own, so that costs nothing.
+export const dynamic = 'force-dynamic';
 
 /**
  * Not indexed. The page exists for a reader who wants to know where a photograph came from, and for the
@@ -35,7 +37,7 @@ function named(creator: string): boolean {
 export default function Page() {
   const rows = photographs();
   return (
-    <MarketingSite audience="practitioners">
+    <MarketingSite audience="shared">
       <div className="mk-page mk-credits">
         <PageHeader title={t('component.credits.title')} lede={t('component.credits.lede')} />
         {/* A list, not a table: a credit is a title and the two facts about it, and on a phone three columns

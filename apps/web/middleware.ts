@@ -22,10 +22,13 @@ import {
 } from './src/server/security-headers';
 import {
   APEX_HOST,
+  AUDIENCE_COOKIE,
   PATHNAME_HEADER,
   SURFACE_CHOOSER_PATH,
   SURFACE_COOKIE,
   SURFACE_HEADER,
+  audienceOfPath,
+  audienceOfQuery,
   isEnvironment,
   isPassThroughPath,
   namesInternalShell,
@@ -104,6 +107,29 @@ export function middleware(request: NextRequest): NextResponse {
   // Next.js reads the nonce from the request CSP header and applies it to its own scripts.
   requestHeaders.set('content-security-policy', csp);
 
+  /*
+   * The apex is where the two audiences part, and a visitor who has already parted should not be asked
+   * again: clicking either side of the header fork lands on that side's front door, and this records it.
+   * The apex then honours the record. `?for=` is an explicit choice and always wins, which is also how
+   * somebody gets back to the other side.
+   *
+   * It is decided here rather than in the browser so the right page is the first one served, with no flash
+   * of the wrong one, and so it keeps working with JavaScript off. A crawler carries no cookie and always
+   * gets the apex itself.
+   */
+  const chosen =
+    surface === 'marketing'
+      ? (audienceOfQuery(request.nextUrl.searchParams) ?? audienceOfPath(pathname))
+      : null;
+  const remembered = request.cookies.get(AUDIENCE_COOKIE)?.value;
+  // Only a bare apex redirects. `/?do=rubric` is somebody following a link into a particular part of the home
+  // page, and sending them to the lab home instead would throw that away.
+  if (surface === 'marketing' && pathname === '/' && search === '' && remembered === 'labs') {
+    const home = NextResponse.redirect(new URL('/labs', request.url), { status: 307, headers: common });
+    home.headers.set('content-security-policy', csp);
+    return home;
+  }
+
   const target = isPassThroughPath(pathname) ? pathname : shellPath(surface, pathname);
   const response =
     target === pathname
@@ -114,6 +140,16 @@ export function middleware(request: NextRequest): NextResponse {
 
   response.headers.set('content-security-policy', csp);
   for (const [name, value] of Object.entries(common)) response.headers.set(name, value);
+  // A word, never an identifier, and read by nothing but the apex redirect above.
+  if (chosen !== null && chosen !== remembered) {
+    response.cookies.set(AUDIENCE_COOKIE, chosen, {
+      path: '/',
+      sameSite: 'lax',
+      secure: environment === 'production' || environment === 'staging',
+      httpOnly: true,
+      maxAge: 60 * 60 * 24 * 180,
+    });
+  }
   return response;
 }
 

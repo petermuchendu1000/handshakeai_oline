@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import type { LegalDocument } from '../../../content/schema';
 import { t } from '@/i18n/messages';
 import { previewBuild } from '../_lib/commitments';
-import { MarketingSite } from './site';
+import { MarketingSite, type PageAudience } from './site';
 import { Blocks, T } from './text';
 
 type HubLink = { href: string; label: string };
@@ -115,7 +115,7 @@ export function LegalDocumentView({
   doc,
   before,
   after,
-  audience = 'practitioners',
+  audience = 'shared',
   pageId,
   framing = 'legal',
 }: {
@@ -128,7 +128,8 @@ export function LegalDocumentView({
   before?: ReactNode;
   /** After the sections (S-14 request form, S-21 report form). */
   after?: ReactNode;
-  audience?: 'practitioners' | 'labs';
+  /** `shared` by default: a document everyone signs keeps the chrome of whoever is reading it. */
+  audience?: PageAudience;
 }) {
   // A preview of the finished site reads as a document in force: no draft banner, an effective date rather than
   // "Not set", and a version without the word Draft beside it. The real build keeps every one of them, and

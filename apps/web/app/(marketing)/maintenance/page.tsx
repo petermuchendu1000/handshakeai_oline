@@ -62,7 +62,7 @@ export default async function Page() {
 
   if (!result.ok) {
     return (
-      <MarketingSite audience="practitioners">
+      <MarketingSite audience="shared">
         <div className="mk-page" data-page-id={pageId}>
           <PageHeader title={t('S-08.header.title')} />
           <EmptyState title={t('S-08.unavailable')} icon="info" headingLevel={2} />
@@ -74,7 +74,7 @@ export default async function Page() {
   const windows = [...result.value.activeMaintenance, ...result.value.upcomingMaintenance];
 
   return (
-    <MarketingSite audience="practitioners">
+    <MarketingSite audience="shared">
       <div className="mk-page" data-page-id={pageId}>
         <PageHeader title={t('S-08.header.title')} lede={t('S-08.header.lede')} />
 

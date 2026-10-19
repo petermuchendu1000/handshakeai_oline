@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   if (preview) return <Edition v={preview} />;
   if (!r || !r.ok)
     return (
-      <MarketingSite audience="practitioners" currentHref="/ledger">
+      <MarketingSite audience="shared" currentHref="/ledger">
         <div className="mk-page" data-page-id={pageId}>
           <PageHeader title={t('M-20.header.title')} />
           <EmptyState title={t('M-20.empty')} icon="info" />
@@ -59,7 +59,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
 function Edition({ v }: { v: PublicLedger }) {
   const published = v.state === 'published';
   return (
-    <MarketingSite audience="practitioners" currentHref="/ledger">
+    <MarketingSite audience="shared" currentHref="/ledger">
       <div className="mk-page mk-led" data-page-id={pageId}>
         <header className="mk-led__masthead">
           <h1 className="mk-led__title">{t('M-20.header.title')}</h1>
