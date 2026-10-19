@@ -11,7 +11,7 @@ import { Badge, Banner, EmptyState, formatDate, Link, Table, Td, Th } from '@pan
 import { ListDiligenceDocuments, type DiligenceCategory } from '@pantheons/contracts/content';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
-import { demoDiligence } from '../_lib/diligence-demo';
+import { previewDiligence } from '../_lib/diligence-preview';
 import { t } from './messages';
 
 export type DiligenceRow = {
@@ -36,16 +36,16 @@ export type DiligenceLibrary =
 
 export async function loadDiligence(actor: ActorContext, categories: readonly DiligenceCategory[] = []): Promise<DiligenceLibrary> {
   // `runQuery` throws while it is being called, not from the promise it returns, so with no database the throw
-  // escaped both pages and they 500ed rather than reaching the "unavailable" state written below. In a demo
+  // escaped both pages and they 500ed rather than reaching the "unavailable" state written below. In a preview
   // build the seeded library answers instead.
   try {
     const answer = await runQuery(ListDiligenceDocuments, actor, { category: null, categories: [...categories], includePending: true });
     if (answer.ok) return { available: true, items: answer.value.items };
   } catch {
-    // fall through to the demo library, then to "unavailable"
+    // fall through to the preview library, then to "unavailable"
   }
-  const demo = demoDiligence(categories);
-  return demo === null ? { available: false } : { available: true, items: demo.items };
+  const preview = previewDiligence(categories);
+  return preview === null ? { available: false } : { available: true, items: preview.items };
 }
 
 /** The library could not be read: say so plainly rather than render an empty one (M §0.4). */

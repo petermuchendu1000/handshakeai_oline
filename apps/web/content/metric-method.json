@@ -1,0 +1,160 @@
+{
+  "_source": "The method behind each published figure: what is counted on the top, what it is divided by, what is deliberately left in and what is left out. Written against `docs/architecture/20_open_ledger.md` §2.3 and the definitions in metrics.json, so a reader who disagrees with a number can see which rule they disagree with. The exclusions are the part that matters: a figure is only as honest as the rows it drops.",
+  "effectiveFromQuarter": "2026-Q3",
+  "methods": {
+    "LG-ACTIVE": {
+      "unitLabel": "practitioners",
+      "numerator": "Distinct practitioners with at least one pay line paid in the 30 days to the end of the quarter.",
+      "denominator": null,
+      "inclusionRules": "Any paid line counts, whatever the work: a brief, a required step, a Referee review, standby.",
+      "exclusionRules": "Sign-ups, admitted panel members who were not paid, and anyone whose only line was a refund or a correction. A person counts once however many briefs they did."
+    },
+    "LG-OFFERED": {
+      "unitLabel": "share of available members",
+      "numerator": "Admitted panel members who were offered work or reserved a brief during the week.",
+      "denominator": "Admitted panel members who had not paused looking for work that week.",
+      "inclusionRules": "An offer counts when it reaches the practitioner, whether or not they accept it.",
+      "exclusionRules": "Anyone who paused, was on a hold, or was admitted after the week ended. Weeks with fewer than twenty available members in a panel are reported but not averaged into the headline."
+    },
+    "LG-HRS-MED": {
+      "unitLabel": "hours a week",
+      "numerator": "Paid hours in a practitioner-week.",
+      "denominator": null,
+      "inclusionRules": "The middle value across practitioner-weeks with any paid time. Required steps count as paid hours, because they are paid.",
+      "exclusionRules": "Weeks with no paid time at all, which would otherwise pull the middle toward zero and make the figure a measure of how many people were idle rather than of how much work there was."
+    },
+    "LG-PAY-MED": {
+      "unitLabel": "per hour",
+      "numerator": "Everything paid for the work: brief pay, required-step pay, overrun pay, compensation lines.",
+      "denominator": "Every hour we asked for, paid or not: the brief itself, qualification, training, calibration and review time.",
+      "inclusionRules": "The middle practitioner over the quarter, not the mean, so one very large engagement cannot lift it.",
+      "exclusionRules": "Referral bonuses, expenses and anything that is not pay for work. Hours a practitioner chose to spend beyond the cap are in the denominator, which pulls the figure down and is the point."
+    },
+    "LG-PAY-RANGE": {
+      "unitLabel": "per hour",
+      "numerator": "The 25th and 75th percentile of realised hourly pay, measured exactly as the median is.",
+      "denominator": null,
+      "inclusionRules": "Reported by field, so a field with a high rate and a field with a low one are never averaged into a single reassuring number.",
+      "exclusionRules": "Fields with fewer than twenty paid practitioners in the quarter are suppressed rather than published, because a range over a handful of people identifies them."
+    },
+    "LG-TTFE": {
+      "unitLabel": "days",
+      "numerator": "Days from the first save on an application to the first paid line on an engagement.",
+      "denominator": null,
+      "inclusionRules": "Practitioners whose first paid line fell in the quarter, whenever they applied. The clock runs on calendar days, including the days we were waiting on them.",
+      "exclusionRules": "Applications that have not reached a first paid line, which is why this figure can only ever describe the people who got through. The share who never do is a separate figure."
+    },
+    "LG-WAIT": {
+      "unitLabel": "days",
+      "numerator": "The forecast wait a newly admitted practitioner should expect before a first brief in that panel.",
+      "denominator": null,
+      "inclusionRules": "A forecast, built from the panel's current work and admitted members, and labelled as a forecast wherever it appears.",
+      "exclusionRules": "It is not a measurement and it is not a promise. When a panel's forecast and its realised LG-TTFE disagree, the realised figure is the true one."
+    },
+    "LG-ONTIME": {
+      "unitLabel": "share of pay runs",
+      "numerator": "Pay runs where every payout was sent on the date we published.",
+      "denominator": "Pay runs scheduled in the quarter.",
+      "inclusionRules": "A run counts as late if any payout in it was late. A delay at the payment provider counts against us, because the date was ours to publish.",
+      "exclusionRules": "Nothing. A run cancelled before its date is still a run that did not pay on it."
+    },
+    "LG-LATE-COMP": {
+      "unitLabel": "lines and total",
+      "numerator": "Late-payment compensation lines paid in the quarter, as a count and a total.",
+      "denominator": null,
+      "inclusionRules": "Every line, whether or not the practitioner asked for it: compensation is owed by the rule, not by request.",
+      "exclusionRules": "Goodwill payments that are not compensation under the rule, which are reported separately so this figure cannot be padded with them."
+    },
+    "LG-QUAL-PAID": {
+      "unitLabel": "share of required time",
+      "numerator": "Paid time on required qualification, training and calibration.",
+      "denominator": "Time logged on those same required steps.",
+      "inclusionRules": "A step is required if we will not let someone start the work without it. Time above the published cap is in the denominator.",
+      "exclusionRules": "Optional practice, reading a practitioner chose to do, and anything we did not require. The figure is about what we asked for."
+    },
+    "LG-EST-ACT": {
+      "unitLabel": "ratio of actual to estimate",
+      "numerator": "Logged time on a completed required step.",
+      "denominator": "The estimate we published for that step.",
+      "inclusionRules": "The middle value across completed steps. A figure above 1.00 means our estimates are short, which is a cost to the practitioner and so is reported as a shortfall.",
+      "exclusionRules": "Steps abandoned part way, which have no completed time to compare, and steps with no published estimate, which we should not have shipped."
+    },
+    "LG-NOTICE": {
+      "unitLabel": "share of endings",
+      "numerator": "Engagements that ended with the full notice period served, or with wind-down pay in place of it.",
+      "denominator": "Engagements that ended in the quarter.",
+      "inclusionRules": "Endings for any reason, ours or the client's, including a project simply finishing early.",
+      "exclusionRules": "Endings the practitioner chose, which are their notice to give, not ours. Removals for cause are counted here as well as under LG-REMOVALS, because notice is owed either way."
+    },
+    "LG-REMOVALS": {
+      "unitLabel": "count and rate per thousand",
+      "numerator": "Restrictions placed on accounts in the quarter.",
+      "denominator": "Active practitioners, per thousand, measured as LG-ACTIVE is.",
+      "inclusionRules": "Every restriction that stops someone taking work, however it is labelled internally, and however short.",
+      "exclusionRules": "Holds that a practitioner asked for, and account closures they requested. A restriction later reversed on review still counts here, and appears again under LG-APPEALS as reversed."
+    },
+    "LG-APPEALS": {
+      "unitLabel": "count and shares",
+      "numerator": "Reviews requested; of those decided, the share decided inside the published time limit, and the share where the first decision changed.",
+      "denominator": "Reviews requested, and then reviews decided.",
+      "inclusionRules": "Every request, including ones withdrawn before a decision, which appear in the count and not in the shares.",
+      "exclusionRules": "Nothing. A reversal rate of zero would mean the route was not working, so a high rate is reported without comment and a zero is explained."
+    },
+    "LG-RATE-CHG": {
+      "unitLabel": "count",
+      "numerator": "Locked rates that went down during an engagement.",
+      "denominator": null,
+      "inclusionRules": "Any reduction, for any reason, including one the practitioner agreed to. The rate was locked when they accepted.",
+      "exclusionRules": "A new engagement at a lower rate, which is a new agreement and not a change to a locked one. Increases are not counted here; they are not the risk this figure exists to watch."
+    },
+    "LG-IAA": {
+      "unitLabel": "coefficient",
+      "numerator": "Krippendorff alpha across the judgements of a project.",
+      "denominator": null,
+      "inclusionRules": "Projects where two or more practitioners judged the same material. One coefficient a project, and the published figure is the middle one, with the method version named.",
+      "exclusionRules": "Projects with fewer than fifty overlapping items, where the coefficient moves too much to mean anything, and single-judgement projects, which have no agreement to measure."
+    },
+    "LG-GOLD": {
+      "unitLabel": "share of verdicts",
+      "numerator": "Verdicts that matched the reference verdict.",
+      "denominator": "Verdicts on items with a published reference verdict.",
+      "inclusionRules": "Projects with a reference set agreed before the work started. The published figure is the middle project, not the average, so one easy project cannot carry the quarter.",
+      "exclusionRules": "Reference items written after the verdicts they are compared with, and items where the reference itself was later corrected. Both would be marking our own homework."
+    },
+    "LG-REF-REV": {
+      "unitLabel": "shares",
+      "numerator": "Referee reviews the practitioner challenged; and of the challenges decided, the ones where the review changed.",
+      "denominator": "Referee reviews run; and then challenges decided.",
+      "inclusionRules": "Every challenge, including those the practitioner later withdrew, which count in the first share and not the second.",
+      "exclusionRules": "Reviews a Referee corrected before the practitioner saw them, which were never a disagreement."
+    },
+    "LG-CRED-VER": {
+      "unitLabel": "share of credentials",
+      "numerator": "Credentials confirmed with the body that issued them.",
+      "denominator": "Credentials shown on a practitioner profile.",
+      "inclusionRules": "A check counts only against the issuing registry or institution. A letter from an employer is not a check.",
+      "exclusionRules": "Credentials we could not confirm, which are not shown at all, which is why this figure should read 100% and why anything less is a defect rather than a statistic."
+    }
+  },
+  "consumers": {
+    "LG-PAY-MED": ["M-01", "M-10", "M-20"],
+    "LG-PAY-RANGE": ["M-10", "M-20"],
+    "LG-HRS-MED": ["M-03", "M-10", "M-20"],
+    "LG-ACTIVE": ["M-01", "M-20", "M-37"],
+    "LG-OFFERED": ["M-01", "M-20"],
+    "LG-TTFE": ["M-20", "M-37"],
+    "LG-WAIT": ["M-03", "M-19", "M-20"],
+    "LG-ONTIME": ["M-01", "M-10", "M-20", "S-12"],
+    "LG-LATE-COMP": ["M-10", "M-20"],
+    "LG-QUAL-PAID": ["M-10", "M-20"],
+    "LG-EST-ACT": ["M-10", "M-20"],
+    "LG-NOTICE": ["M-07", "M-20"],
+    "LG-REMOVALS": ["M-07", "M-20"],
+    "LG-APPEALS": ["M-07", "M-20"],
+    "LG-RATE-CHG": ["M-10", "M-20"],
+    "LG-IAA": ["M-20", "M-33"],
+    "LG-GOLD": ["M-20", "M-33"],
+    "LG-REF-REV": ["M-20", "M-33"],
+    "LG-CRED-VER": ["M-20", "M-37"]
+  }
+}

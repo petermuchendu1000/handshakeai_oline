@@ -59,7 +59,7 @@ export interface PersonaSpec {
    * names exactly who they are, one `appeals_reviewer`, one `finance_approver` (a fractional bookkeeper), one
    * QA/Standards approver, and the Advocate once C4 is claimed, because a two-person control cannot run with one
    * founder, and A-27 keeps every commitment that depends on one `not_claimable` until two eligible humans exist.
-   * `demo` therefore needs them as people, not as a note. 10 §2 line 619 puts them in `iam.staff_members`
+   * `preview` therefore needs them as people, not as a note. 10 §2 line 619 puts them in `iam.staff_members`
    * ("People acting for Pantheons AI, including contracted external reviewers and the auditor (K4, Q-8)").
    */
   readonly isExternal?: boolean;
@@ -67,7 +67,7 @@ export interface PersonaSpec {
   readonly externalAffiliation?: string;
   /**
    * The access grant's scope and life (10 §3). Omitted means what `minimal` and `slice` need: everything, for a
-   * year. `demo` passes it because §3.5 asks for "scoped, expiring grants", a grant that reaches every client
+   * year. `preview` passes it because §3.5 asks for "scoped, expiring grants", a grant that reaches every client
    * and every field for a year is neither, and a seeded world that only ever exercises `all`/`all` cannot show
    * that the scope checks do anything.
    */
@@ -103,7 +103,7 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
   /**
    * The address is scoped to the run seed, not just the persona key, and that is load-bearing rather than tidy.
    *
-   * A persona key is the same in every profile, `minimal`, `demo` and `e2e` all have a `practitioner`, while
+   * A persona key is the same in every profile, `minimal`, `preview` and `e2e` all have a `practitioner`, while
    * the user id comes from `stableId(seed, …)` and the seed is per-profile. With `canary-<key>@example.test` the
    * two profiles therefore claimed the SAME address under DIFFERENT user ids, and
    * `uq_contact_points__kind_value_sha256` admits only one of them: the second profile's `CompleteSignIn` failed

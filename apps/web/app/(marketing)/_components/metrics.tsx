@@ -6,8 +6,8 @@
  */
 import metrics from '../../../content/metrics.json';
 import { t } from '@/i18n/messages';
-import { demoBuild } from '../_lib/commitments';
-import { edition } from '../_lib/ledger-demo';
+import { previewBuild } from '../_lib/commitments';
+import { edition } from '../_lib/ledger-preview';
 
 /**
  * The published value of each metric, as a sentence a row can end with, or an empty map when no edition is
@@ -15,7 +15,7 @@ import { edition } from '../_lib/ledger-demo';
  */
 function publishedFigures(): Map<string, string> {
   const out = new Map<string, string>();
-  if (!demoBuild()) return out;
+  if (!previewBuild()) return out;
   for (const f of edition.figures) {
     if (out.has(f.key)) continue;
     out.set(f.key, `${format(f)} · ${edition.quarter}`);

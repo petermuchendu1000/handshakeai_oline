@@ -6,6 +6,7 @@ import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
 import { MarketingSite } from '../../_components/site';
 import { t } from '../_lib/messages';
+import { previewMetricDetail } from '../../_lib/metric-preview';
 
 /**
  * M-21 Ledger figure detail, `/ledger/:slug`: the definition, change log, consumers and restatements.
@@ -18,17 +19,37 @@ export const dynamic = 'force-dynamic';
 
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
+/**
+ * Run a query, or answer null when it cannot run at all. `runQuery` throws while it is being called, inside
+ * `getDb()`, rather than from the promise it returns, so both this page and its metadata 500ed instead of
+ * reaching the "no such figure" state below. The call has to sit inside a `try`.
+ *
+ * Every figure on the site links here from "How this is measured", so the page is seeded too: the edition
+ * carries the values, and `content/metric-method.json` carries the method beside them.
+ */
+async function attempt<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run();
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const r = await runQuery(GetMetricDetail, anon(), { slugOrKey: slug });
-  if (!r.ok || !r.value) return { title: t('M-21.notFound') };
-  return { title: t('M-21.header.title', { name: r.value.name }) };
+  const r = await attempt(() => runQuery(GetMetricDetail, anon(), { slugOrKey: slug }));
+  const m = r?.ok === true && r.value !== null ? r.value : previewMetricDetail(slug);
+  if (m === null) return { title: t('M-21.notFound') };
+  return { title: t('M-21.header.title', { name: m.name }) };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const r = await runQuery(GetMetricDetail, anon(), { slugOrKey: slug });
-  if (!r.ok || !r.value)
+  const r = await attempt(() => runQuery(GetMetricDetail, anon(), { slugOrKey: slug }));
+  // With no database there is no metric registry, so a preview build answers from the seeded edition and the
+  // published method beside it.
+  const detail = r?.ok === true && r.value !== null ? r.value : previewMetricDetail(slug);
+  if (detail === null)
     return (
       <MarketingSite audience="practitioners" currentHref="/ledger">
         <div className="mk-page" data-page-id={pageId}>
@@ -37,7 +58,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         </div>
       </MarketingSite>
     );
-  const m = r.value;
+  const m = detail;
   return (
     <MarketingSite audience="practitioners" currentHref="/ledger">
       <div className="mk-page" data-page-id={pageId}>

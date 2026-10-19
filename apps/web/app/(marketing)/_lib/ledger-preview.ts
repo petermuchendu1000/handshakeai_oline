@@ -3,7 +3,7 @@
  *
  * Two surfaces read a published edition: the M-01 band and M-20 itself. Both call the query. When the query
  * cannot answer, which is every build that has no database and every build before the first real edition is
- * published, they fall back to this, and only in a demo build: `demoBuild()` is false unless
+ * published, they fall back to this, and only in a preview build: `previewBuild()` is false unless
  * `COMMITMENT_GATES=claimed`, and it is refused outright when `ENVIRONMENT=production`.
  *
  * The figures are invented and `content/ledger-edition.json` says so in its first line. What is not invented is
@@ -17,7 +17,7 @@ import type { GetPublicLedger } from '@pantheons/contracts/ledger';
 import type { z } from 'zod';
 import editionJson from '../../../content/ledger-edition.json';
 import { LedgerEditionSchema, type LedgerEdition } from '../../../content/schema';
-import { demoBuild } from './commitments';
+import { previewBuild } from './commitments';
 
 export type PublicLedger = z.output<typeof GetPublicLedger.output>;
 
@@ -47,9 +47,9 @@ function figureOf(f: LedgerEdition['figures'][number]): PublicLedger['headline']
   };
 }
 
-/** The seeded edition as the query would have answered it, or null outside a demo build. */
-export function demoLedger(): PublicLedger | null {
-  if (!demoBuild()) return null;
+/** The seeded edition as the query would have answered it, or null outside a preview build. */
+export function previewLedger(): PublicLedger | null {
+  if (!previewBuild()) return null;
   return editionAsQueryAnswer();
 }
 
@@ -82,14 +82,14 @@ export function editionAsQueryAnswer(): PublicLedger {
 }
 
 /**
- * The quarter's on-time pay-run share, for S-12's pay-run panel, or null outside a demo build.
+ * The quarter's on-time pay-run share, for S-12's pay-run panel, or null outside a preview build.
  *
  * The panel is otherwise blank because C5 is not claimable, and a share of runs paid on time is exactly the
- * kind of claim the gate exists to hold back. In a demo build the register reports every commitment claimed,
+ * kind of claim the gate exists to hold back. In a preview build the register reports every commitment claimed,
  * so the panel shows the figure the seeded edition published, from the same figure M-20 prints.
  */
 export function payRunsOnTime(): { share: string; n: string } | null {
-  if (!demoBuild()) return null;
+  if (!previewBuild()) return null;
   const figure = edition.figures.find((f) => f.key === 'LG-ONTIME');
   if (figure === undefined || figure.value.int === undefined) return null;
   const percent = Number(figure.value.int) / 100;

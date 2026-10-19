@@ -943,7 +943,7 @@ Edge: an emergency safety change (harmful content found) can bypass grace via a 
 | **Entry** | M-44 request; L-04 Measure tab; account lead |
 | **Exits** | Download report; L-16 datasheet of batches used |
 
-**Goal.** Show whether our data moved a model, measured blind, so the buyer has the proof format labs value most ("markedly different downstream model performance", Meta Llama 2 [VL §1.1]; the competitor proof format is Mercor's post-training demo [VL §6]). **Primary action:** "Download ablation report".
+**Goal.** Show whether our data moved a model, measured blind, so the buyer has the proof format labs value most ("markedly different downstream model performance", Meta Llama 2 [VL §1.1]; the competitor proof format is Mercor's post-training preview [VL §6]). **Primary action:** "Download ablation report".
 
 **Layout.**
 1. **Design summary.** Base model (lab's or open-weights), conditions (A: our data; B: comparison data or no data; optionally C: another vendor's data provided by the lab, blinded to us), training budget, eval sets (held-out; lab-chosen), pre-registration date and hash (so the analysis plan predates results).

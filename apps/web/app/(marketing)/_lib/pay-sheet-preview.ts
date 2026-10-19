@@ -4,7 +4,7 @@
  * M-10 is written to degrade already: every slot is filled only when the query answers, and the header says
  * "when no method is published yet the slots stay empty". What it could not survive is `runQuery` throwing,
  * which is what happens when there is no database to reach, so the page 500ed instead of showing its own
- * empty state. In a demo build it now falls back to this.
+ * empty state. In a preview build it now falls back to this.
  *
  * Only reachable under `COMMITMENT_GATES=claimed`, which is refused when `ENVIRONMENT=production`.
  *
@@ -16,7 +16,7 @@ import type { GetPublicPaySheet } from '@pantheons/contracts/pay';
 import type { z } from 'zod';
 import sheetJson from '../../../content/pay-sheet.json';
 import { PaySheetSchema, type PaySheet } from '../../../content/schema';
-import { demoBuild } from './commitments';
+import { previewBuild } from './commitments';
 
 export type PublicPaySheet = z.output<typeof GetPublicPaySheet.output>;
 
@@ -30,8 +30,8 @@ function seededId(index: number, offset: number): string {
   return `00000000-0000-4000-8000-${String(offset + index).padStart(12, '0')}`;
 }
 
-export function demoPaySheet(): PublicPaySheet | null {
-  if (!demoBuild()) return null;
+export function previewPaySheet(): PublicPaySheet | null {
+  if (!previewBuild()) return null;
   const m = paySheet.method;
   return {
     method: {

@@ -8,7 +8,7 @@
  * Two fallbacks, in order, and the order matters:
  *
  *   1. No database, or the query answers `interim`, or the metric is suppressed: no figure.
- *   2. A demo build only (`COMMITMENT_GATES=claimed`, refused in production): the seeded edition
+ *   2. A preview build only (`COMMITMENT_GATES=claimed`, refused in production): the seeded edition
  *      in `content/ledger-edition.json`, which M-20 falls back to as well, so the band and the
  *      page cannot say different things about a figure. It is invented and says so.
  *
@@ -18,8 +18,8 @@
 import { GetPublicLedger } from '@pantheons/contracts/ledger';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
-import { demoBuild } from './commitments';
-import { edition } from './ledger-demo';
+import { previewBuild } from './commitments';
+import { edition } from './ledger-preview';
 
 export type BandFigure = {
   /** "$96", "78%", "3 of 11": already formatted, because the Ledger decides its own units. */
@@ -82,7 +82,7 @@ const anon = (): ActorContext => ({
 export async function ledgerBand(): Promise<LedgerBand> {
   const published = await publishedFigures();
   if (published) return published;
-  if (demoBuild()) {
+  if (previewBuild()) {
     // The same edition M-20 falls back to, so the band and the page cannot say different things about a figure.
     const figures: Record<string, BandFigure> = {};
     for (const slot of edition.band) {

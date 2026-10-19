@@ -68,7 +68,7 @@ export const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:5432
  * nobody noticed it was absent as a module. The effect: **no seed profile could drive a single platform command**
  * (`SweepClocks`, `DeclareIncident`, `ScheduleMaintenanceWindow`, `MarkConsumerDead`, `ExecuteRetention` …), and
  * none of 26's queries was in the seeder's query registry, so a module reading one through the seeder would get
- * `QUERY_NOT_REGISTERED` rather than an answer. Found while building `demo`'s §3.5 Platform area, whose four
+ * `QUERY_NOT_REGISTERED` rather than an answer. Found while building `preview`'s §3.5 Platform area, whose four
  * fixtures are all platform commands.
  */
 const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content, platform };

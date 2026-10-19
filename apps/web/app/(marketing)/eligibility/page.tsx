@@ -8,7 +8,7 @@ import { definePage } from '../../../content/schema';
 import json from '../../../content/pages/m-13-eligibility.json';
 import { StandardPage, firstParam, type SearchParams } from '../_components/sections';
 import { MarketingSite } from '../_components/site';
-import { demoEligibility, demoJurisdictions } from '../_lib/eligibility-demo';
+import { previewEligibility, previewJurisdictions } from '../_lib/eligibility-preview';
 import { t } from '../../(app)/app-shell/_vetting/messages';
 
 /**
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const country = raw && /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : null;
 
   // `runQuery` throws rather than answering when there is no database to reach, so this page could never show
-  // its own empty state: it 500ed. In a demo build the seeded jurisdiction list answers instead.
+  // its own empty state: it 500ed. In a preview build the seeded jurisdiction list answers instead.
   const [list, answer] = await Promise.all([
     attempt(() => runQuery(ListJurisdictionEligibility, actor, {})),
     country
@@ -61,8 +61,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   ]);
   const data = list?.ok
     ? list.value
-    : (demoJurisdictions() ?? { eligible: [], notYet: [], notPossible: [], countries: [] });
-  const a = answer?.ok ? answer.value : country ? demoEligibility(country) : null;
+    : (previewJurisdictions() ?? { eligible: [], notYet: [], notPossible: [], countries: [] });
+  const a = answer?.ok ? answer.value : country ? previewEligibility(country) : null;
   const countryName = (code: string) => data.countries.find((c) => c.code === code)?.name ?? code;
 
   const groups: { title: string; rows: typeof data.eligible }[] = [

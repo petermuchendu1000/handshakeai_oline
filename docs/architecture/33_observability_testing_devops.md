@@ -98,7 +98,7 @@ pantheons/
 │  └─ tooling/                      # @pantheons/eslint-config, tsconfig bases, vitest presets, eslint-plugin-pantheons
 ├─ tooling/
 │  ├─ arch/                         # dependency-cruiser config, module-graph and test-ID registry checks, docs drift report
-│  ├─ seed/                         # deterministic seeder (profiles: minimal, demo, e2e)
+│  ├─ seed/                         # deterministic seeder (profiles: minimal, preview, e2e)
 │  ├─ release/                      # release sync client, deploy guard client, enforcement-result reporter
 │  └─ ops/                          # backup, restore-drill and manual job-call scripts (§10, §13)
 ├─ supabase/
@@ -291,10 +291,10 @@ Root `package.json` scripts (the commands used in this document):
 | `pnpm dev` | `turbo run dev --filter=@pantheons/web` (Next.js dev server on hosts in §3.4) |
 | `pnpm dev:jobs` | `wrangler dev` for `apps/jobs` with local Queues and Workflows (§3.6) |
 | `pnpm dev:up` / `pnpm dev:down` | `supabase start -x studio,imgproxy,edge-runtime,logflare,vector` / `supabase stop` |
-| `pnpm db:reset` | `supabase db reset` (migrations, no SQL seed) then `pnpm seed --profile=demo` |
+| `pnpm db:reset` | `supabase db reset` (migrations, no SQL seed) then `pnpm seed --profile=preview` |
 | `pnpm db:new <schema>_<desc>` | `supabase migration new` with the naming check |
 | `pnpm db:types` | `supabase gen types typescript --local > packages/db/src/database.types.ts` |
-| `pnpm seed --profile=<minimal|demo|e2e>` | `tooling/seed` (§3.5) |
+| `pnpm seed --profile=<minimal|preview|e2e>` | `tooling/seed` (§3.5) |
 | `pnpm check` | `turbo run lint typecheck test:unit test:prop test:contract` + `arch:deps` + `arch:graph` + `copy:lint` + `test:ids` |
 | `pnpm test:db` | `supabase test db` (pgTAP) |
 | `pnpm test:int` | `turbo run test:int` against the local database |
@@ -338,7 +338,7 @@ sequenceDiagram
   D->>P: pnpm dev:up
   P->>S: supabase start minus unused services
   S->>DB: apply supabase/migrations in order
-  D->>P: pnpm seed --profile=demo
+  D->>P: pnpm seed --profile=preview
   P->>SD: run module commands as system and staff actors
   SD->>DB: fixtures through commands, DRs and outbox rows
   D->>P: pnpm dev
@@ -349,7 +349,7 @@ sequenceDiagram
 
 1. `pnpm install` (Corepack activates the pinned pnpm).
 2. `pnpm dev:up` starts the local stack without Studio, imgproxy, edge runtime and the logging containers (faster and lighter; Studio can be started separately when wanted).
-3. `pnpm seed --profile=demo` loads the demo personas (§3.5). `supabase/config.toml` has `[db.seed] enabled = false`: reference data lives in migrations (it must exist in production too), fixtures come from the seeder.
+3. `pnpm seed --profile=preview` loads the preview personas (§3.5). `supabase/config.toml` has `[db.seed] enabled = false`: reference data lives in migrations (it must exist in production too), fixtures come from the seeder.
 4. `pnpm dev` runs Next.js with the `dev` secrets. A banner "Local environment · synthetic data" renders on every page outside production (§4.1).
 5. Before pushing changes that touch runtime behaviour on Workers (middleware, streaming, `after()`, bundle size), run `pnpm preview:worker` once: it builds with OpenNext and serves the real bundle in workerd (`02` §4).
 
@@ -384,9 +384,9 @@ The app is host-routed (`01` §2.1). Locally the hosts are `localhost:3000` (mar
 | Fictional only | Never real names, CVs, documents, photos, IDs or companies (`02` §4). Names come from an obviously fictional list; tenants are "Example Lab A" and "Example Lab B"; e-mail addresses use `example.test` |
 | Canary values | Every direct-identifier field of every seeded practitioner contains a canary token (`CANARY-NAME-7Q2K`, `canary-7q2k@example.test`, a canary phone and country). Contract and e2e tests scan lab-facing responses and pages for the token prefix `CANARY-`/`canary-` (X10, §7.5, §7.9) |
 | No invented figures shown as real | Seeded Ledger values are synthetic; every non-production page shows the environment banner, and published-figure components add "synthetic" to their as-of line outside production (CLAUDE.md principle 5) |
-| Profiles | `minimal`: reference data, two tenants, one persona per actor kind (CI integration). `demo`: full demo world for local and staging (below). `e2e`: `demo` plus fixed personas with stored login states for Playwright |
+| Profiles | `minimal`: reference data, two tenants, one persona per actor kind (CI integration). `preview`: full preview world for local and staging (below). `e2e`: `preview` plus fixed personas with stored login states for Playwright |
 
-`demo` world (each item created through its owning module's commands):
+`preview` world (each item created through its owning module's commands):
 
 | Area | Fixtures |
 |---|---|
@@ -423,7 +423,7 @@ Extends `02` §4 with the CI environment and a named staging deploy. Preview ver
 | Jobs runtime | `wrangler dev` | Not run; integration tests drive the dispatcher and relay functions directly | Shares the staging jobs Worker | `pantheons-jobs-preview`, cron on, only `environment_scope = 'all'` schedules (§16 OBS-C11) | `pantheons-jobs`, all schedules |
 | Database | Local Supabase (Docker) | Local Supabase in the runner, rebuilt per job | Shared staging project `pantheons-staging` (Free) | Same staging project | `pantheons-prod` |
 | Migrations | `pnpm db:reset` | Applied from scratch every job | None (staging only receives migrations from `main`, `02` §4) | Applied by the main pipeline before deploy | Applied by the production pipeline after a fresh backup |
-| Data | `demo` seed | `minimal` or `e2e` seed | Staging data | `demo` seed; reset weekly by `staging-reset.yml` (§5.1) | Real |
+| Data | `preview` seed | `minimal` or `e2e` seed | Staging data | `preview` seed; reset weekly by `staging-reset.yml` (§5.1) | Real |
 | Hosts | `*.localhost:3000` | `*.localhost:8787` inside the runner | `pr-<n>-pantheons-web-preview.<account>.workers.dev` with surface chooser (§4.2) | `staging.pantheonsai.com`, `staging-app.`, `staging-labs.`, `staging-ops.` | `pantheonsai.com`, `app.`, `labs.`, `ops.` |
 | Access | Developer machine | – | Cloudflare Access (staff and named reviewers); `noindex` | Cloudflare Access; `noindex` | Public; `ops.` behind Access + Supabase MFA |
 | Adapters | Fakes (sandbox opt-in) | Fakes | Sandbox: Didit sandbox, Stripe test mode, Resend with allowlisted recipients only | Sandbox, as preview | Live |
@@ -495,7 +495,7 @@ gitGraph
 | `backup.yml` | `schedule` `17 3 * * *`; `workflow_call` | `dump` → `encrypt` → `upload` → `verify` → heartbeat | `DOPPLER_TOKEN_BACKUP` | 3 |
 | `restore-drill.yml` | `schedule` `23 5 3 * *` (monthly); `workflow_dispatch` | Restore the latest dump into an ephemeral local Supabase and run the drill checks (§10.3) | `DOPPLER_TOKEN_BACKUP` | 10 |
 | `weekly.yml` | `schedule` `41 4 * * 0` | Full e2e on Chromium, Firefox, WebKit and JS-off; browser journeys; property tests at 10,000 runs; sandbox provider tests; dependency audit; docs drift report | `DOPPLER_TOKEN_PREVIEW` (sandbox keys) | 20 |
-| `staging-reset.yml` | `schedule` `11 2 * * 1`; `workflow_dispatch` | Reset staging (guarded by project ref) and run `pnpm seed --profile=demo` against it | `DOPPLER_TOKEN_PREVIEW` | 3 |
+| `staging-reset.yml` | `schedule` `11 2 * * 1`; `workflow_dispatch` | Reset staging (guarded by project ref) and run `pnpm seed --profile=preview` against it | `DOPPLER_TOKEN_PREVIEW` | 3 |
 | Dependabot | Weekly, grouped | Version updates grouped into one PR per ecosystem per week (npm, GitHub Actions); security updates immediately | – | (counts as `ci.yml` runs) |
 
 All workflows set `permissions:` to the minimum (`contents: read` by default), `concurrency:` per ref with `cancel-in-progress: true` (except `deploy-production.yml` and `backup.yml`, which never cancel), `timeout-minutes` per job, and pin third-party actions by commit SHA.
@@ -984,7 +984,7 @@ sequenceDiagram
 | Events | Every command test asserts each emitted event parses with the published schema at the declared version and has `pii` of `none` or `pseudonymous` (PLT-5) | `deliverTwice(handler, sampleEvent)`: the subscriber produces one effect for two deliveries (PLT-3); `deliverOutOfOrder` for `ordered: true` consumers (PLT-4) |
 | Kernel commands | 18 and 26 test `RecordDecision`, `ImposeRestriction`, `AppendOutbox`, clock commands etc. against their schemas and guards | Every consequential command: the generic integration test in §7.6 |
 | Schema compatibility | `pnpm contracts:check` regenerates `packages/contracts/schemas/events/<type>.v<n>.json` (zod's JSON Schema output) and diffs against the committed files. Removing or renaming a field, narrowing a type, or making a field required is **breaking**: allowed only as a new `v<n+1>` file while the old version stays published for one release (`00` §9.1) | Consumers declare the versions they read; `arch:graph` fails if a consumer reads a version no longer published |
-| Read-model privacy (X10) | Lab-facing and public query output schemas are scanned: no field whose zod metadata says `pii:direct`, no names `email`, `name`, `country`, `photo`, per-person time fields (D-07) | Integration test `<schema>.lab_read_models_have_no_direct_identifiers` per module with lab queries: runs each lab-facing query on the `demo` seed and fails if any response contains a canary token (§3.5) |
+| Read-model privacy (X10) | Lab-facing and public query output schemas are scanned: no field whose zod metadata says `pii:direct`, no names `email`, `name`, `country`, `photo`, per-person time fields (D-07) | Integration test `<schema>.lab_read_models_have_no_direct_identifiers` per module with lab queries: runs each lab-facing query on the `preview` seed and fails if any response contains a canary token (§3.5) |
 | Lab API (v1) | OpenAPI document generated from the zod route schemas, snapshotted and diffed like events | – |
 | Event registry (`35` R-031, ADR-0022) | `31` §3 is the canonical event registry; in code it is the union of each module's `events.ts` (a zod schema per version), and `pnpm events:catalogue` regenerates `31` §3 and the "Publishes"/"Consumes" lines of `03` §3 from code. CI `events_schema_matches_producer` fails when a module emits an event outside its registered schema; in a name mismatch the producer's name wins | CI `events_subscribers_resolve` fails when a `subscribers.ts` entry names an event type or version that no producer registry contains. The consumer's subscriber registry is normative and producers' "Consumers" columns are informational (R-032); CI `events_consumer_columns_match` warns on documentation drift |
 | Journey hand-offs (`32` Q-32-1) | – | One generated test per row of `32` §3.12, §4.11 and the fan-out tables: the named consumer has a registered subscriber for the event type and version, and every payload field the handler reads exists in the producer's schema. Test IDs `e2e.handoff_<nn>`; runs in `verify` from `subscribers.ts` registrations, no database |
@@ -1776,7 +1776,7 @@ The order in which to create the repository from this document. Each step ends g
 | 5 | `apps/web` (OpenNext, middleware host routing and `/__surface` chooser, `env.ts`, public-config script, health endpoints, Sentry init, error pages S-06/S-07) and `apps/jobs` (one cron calling relay and dispatcher stubs, queue consumer stubs, `/health`); `wrangler.jsonc` for production and preview | `pnpm preview:worker` serves `/api/health`; `wrangler deploy --dry-run` size check passes |
 | 6 | `.github/workflows`: `ci.yml`, `main.yml`, `deploy-production.yml`, `backup.yml`, `restore-drill.yml`, `weekly.yml`, `staging-reset.yml`; `dependabot.yml` | A PR runs `verify`; `main` deploys to staging |
 | 7 | Accounts and wiring per `02` §7 Phase 0; Doppler configs `dev`, `ci`, `preview`, `prd`, `backup` and service tokens; Better Stack monitors U1–U3 and H1–H4; Sentry projects and the cron and uptime monitors; Cloudflare Access on staging and previews | Heartbeats and monitors show green; a test alert reaches the founder |
-| 8 | `tooling/seed` (profiles `minimal`, `demo`, `e2e`, canaries) and `apps/e2e` (projects `smoke`, `js-off`, `a11y`, `privacy`) against the skeleton pages | e2e smoke passes on `main` |
+| 8 | `tooling/seed` (profiles `minimal`, `preview`, `e2e`, canaries) and `apps/e2e` (projects `smoke`, `js-off`, `a11y`, `privacy`) against the skeleton pages | e2e smoke passes on `main` |
 | 9 | First production backup and first drill, before the first real user's data exists | `restore-drill.yml` passes; H4 green |
 | 10 | Week-1 spike verifications: the single checklist in ADR-0001 (`35` R-157: Hyperdrive to Supabase over IPv6, `realtime.send()`, per-purpose Supabase secret keys, `BYPASSRLS` role creation, R2 bucket lock, `pgaudit` availability, Zoho Free forwarding, Resend daily-cap semantics, Browser Rendering quota, Sentry SDK on OpenNext, Workers preview aliases, GitHub Free private-repo features, Better Stack heartbeat periods, plus §17 Q-6's Supabase CLI concurrent-index handling and `*.localhost` cookies), recorded in ADR-0001 and written back here | Each `[verify]` in this document resolved or carried as an open question |
 

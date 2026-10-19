@@ -1,14 +1,14 @@
 /**
- * Profile `demo`, "full demo world for local and staging" (33 §3.5 Profiles row), whose six areas §3.5 then
+ * Profile `preview`, "full preview world for local and staging" (33 §3.5 Profiles row), whose six areas §3.5 then
  * lists fixture by fixture. It is a superset of `minimal`, not a parallel world: `minimal`'s steps run first and
  * supply the reference-data assertions, the two §3.5 tenants and the canary practitioner, and the areas below add
- * the people, the work, the money and the platform state the demo row asks for.
+ * the people, the work, the money and the platform state the preview row asks for.
  *
  * **It is also the scorecard.** `runSteps` keeps going after a failure "so that one broken hand-off does not hide
  * the next ten", and this profile leans on that deliberately: an area that cannot be built yet FAILS, naming the
  * §3.5 fixtures it owes and the defect that stops it, rather than quietly seeding less than it claims. A profile
  * that reported success while seeding four of six areas would be the defect this codebase is full of, a gate
- * that looks connected and does nothing. So `pnpm seed --profile=demo` is read as "how much of the world holds
+ * that looks connected and does nothing. So `pnpm seed --profile=preview` is read as "how much of the world holds
  * today", and its exit code is 1 until all of it does.
  *
  * Determinism, fictional-only and canary values are `minimal`'s (see its header, which states exactly how far
@@ -35,9 +35,9 @@ const MVP_FIELD_SLUGS = ['medicine', 'law', 'software-engineering'] as const;
  * because "two-person controls (C3 releases, C4 appeals, C5 runs, holds and forfeiture, Ledger freeze, Advocate)
  * cannot run with one founder", and A-27 keeps every commitment that depends on one `not_claimable` until two
  * eligible humans exist for it. §3.5's Staff row asks for "an external reviewer account (K4)"; R-087 is what
- * makes that account's role and count decidable, so `demo` seeds all four rather than one.
+ * makes that account's role and count decidable, so `preview` seeds all four rather than one.
  *
- * `practitioner_advocate` is included: R-087 qualifies the Advocate with "when C4 is claimed", and a demo world is
+ * `practitioner_advocate` is included: R-087 qualifies the Advocate with "when C4 is claimed", and a preview world is
  * where you want to see the claimed state, not the pre-live one.
  */
 const EXTERNAL_PEOPLE: readonly { readonly key: string; readonly role: StaffRole; readonly affiliation: string }[] = [
@@ -48,7 +48,7 @@ const EXTERNAL_PEOPLE: readonly { readonly key: string; readonly role: StaffRole
 ];
 
 /**
- * The two-person rules R-087 lists, as the pairs `demo` must be able to show two distinct eligible humans for.
+ * The two-person rules R-087 lists, as the pairs `preview` must be able to show two distinct eligible humans for.
  * The QA/Standards approver of R-087 is `qa_lead` here, which is the role 20's release approval checks; the
  * document names the function rather than the role code, and this is the only role in `STAFF_ROLES` that holds it.
  */
@@ -109,7 +109,7 @@ export interface DemoWorld extends MinimalWorld {
 }
 
 /**
- * An area of §3.5's `demo` table that is not built yet. It fails with the fixtures it owes and, where one is
+ * An area of §3.5's `preview` table that is not built yet. It fails with the fixtures it owes and, where one is
  * known, the defect that stops it, so the summary line names the work rather than hiding it.
  */
 function owed(id: string, title: string, fixtures: string, blocker: string): Step {
@@ -122,14 +122,14 @@ function owed(id: string, title: string, fixtures: string, blocker: string): Ste
   };
 }
 
-export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: DemoWorld } {
+export function previewSteps(rt: SeedRuntime): { steps: readonly Step[]; world: DemoWorld } {
   const base = minimalSteps(rt);
   const world: DemoWorld = Object.assign(base.world, { staff: [], mvpFieldIds: {} } satisfies Pick<DemoWorld, 'staff' | 'mvpFieldIds'>);
   const corr = (): string => rt.newId();
 
   /**
    * Drains the outbox and NOTES any consumer failure without failing the step. `minimal` fails the step on one,
-   * because it is the precondition CI seeds before it tests; the demo areas walk through half-finished modules,
+   * because it is the precondition CI seeds before it tests; the preview areas walk through half-finished modules,
    * so a dead-lettered hand-off here is a finding to report rather than a reason to stop building the world.
    */
   const relay = async (ctx: StepContext): Promise<void> => {
@@ -222,7 +222,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
 
         // `legal_approver` is second, for the same reason `security_admin` was first: it is the second approver on
         // every grant after it. 25 §4.12 gives the second approver on `staff_access.grant_above_read` as "manager
-        // of grantee" with "Different team: yes", and `demo` seeds no manager hierarchy,
+        // of grantee" with "Different team: yes", and `preview` seeds no manager hierarchy,
         // `iam.staff_members.manager_staff_member_id` is null for every persona here, so it cannot supply that
         // person. `legal_approver` is the nearest real stand-in: a distinct human on a different team from the
         // granter and from every grantee but itself. Seeding the hierarchy is the honest fix and is owed; the step
@@ -240,7 +240,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
 
         // Read the grants back rather than trusting the inserts: the whole point of this step is that the grants
         // are scoped and expiring, and an `all`/`all` grant that slipped through would make every later scope
-        // assertion in the demo world meaningless.
+        // assertion in the preview world meaningless.
         const [summary] = await rt.sql<{ total: string; scoped: string; expiring: string; attributed: string }>(
           `select count(*)::text as total,
                   count(*) filter (where g.client_scope = 'listed' and g.field_scope = 'listed')::text as scoped,
@@ -360,7 +360,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
       'd9-ledger-first-edition',
       '§3.5 Ledger: a published quarter, so M-01 and M-20 carry real figures instead of the measures alone',
       'one frozen quarter computed from real pay and work data, signed off, and published through `ledger.PublishQuarter`, so `ledger.GetPublicLedger` answers `published` and the M-01 band and M-20 both read it',
-      'the chain exists end to end (`ledger.freeze`, `ledger.compute`, `ledger.MarkPublicationReady`, `ledger.PublishQuarter`), and there is nothing to compute from: LG-PAY-MED reads pay lines, LG-ACTIVE reads paid practitioners and LG-QUAL-PAID reads qualification time, all of which are downstream of d7-pay, which is downstream of d6 and d5. A quarter frozen over an empty period computes to suppressed figures below min n, which is the correct answer and not a demo. Until then the M-01 band reads `ledger.GetPublicLedger` and falls back to the invented figures in apps/web/content/ledger-seed.json, which render only when COMMITMENT_GATES=claimed and are refused in production.',
+      'the chain exists end to end (`ledger.freeze`, `ledger.compute`, `ledger.MarkPublicationReady`, `ledger.PublishQuarter`), and there is nothing to compute from: LG-PAY-MED reads pay lines, LG-ACTIVE reads paid practitioners and LG-QUAL-PAID reads qualification time, all of which are downstream of d7-pay, which is downstream of d6 and d5. A quarter frozen over an empty period computes to suppressed figures below min n, which is the correct answer and not a preview. Until then the M-01 band reads `ledger.GetPublicLedger` and falls back to the invented figures in apps/web/content/ledger-seed.json, which render only when COMMITMENT_GATES=claimed and are refused in production.',
     ),
     owed(
       'd8-platform-worklog-credit',
@@ -379,7 +379,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
         const securityAdmin = p('staff-security_admin');
 
         // ── Clocks in three states ───────────────────────────────────────────────────────────────────────────
-        //  Nothing in demo's world starts an SLA clock (measured: `platform.sla_clocks` was empty), and the clock
+        //  Nothing in preview's world starts an SLA clock (measured: `platform.sla_clocks` was empty), and the clock
         //  commands are platform KERNEL functions a module calls inside its own transaction, not commands a
         //  seeder may call. So the clocks are started the way production starts them: `labs.SubmitLead` opens
         //  `SLA-LEAD-REPLY`, which is `active` and owned by labs (the only lead-side clock that is).
@@ -402,7 +402,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
               fieldIds: Object.values(world.mvpFieldIds).slice(0, 1),
               // `labs.leads.consent_version_id` is a plain non-null uuid with no cross-module foreign key
               // (00 §4 forbids them), so a stable id is the honest value here: inventing a published consent
-              // document would claim content 23 has not published. A demo world that publishes legal content
+              // document would claim content 23 has not published. A preview world that publishes legal content
               // should pass that version's id instead.
               consentVersionId: stableId(rt.seed, `lead-consent-version:${n}`),
               botCheck: 'passed',
@@ -503,13 +503,13 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
           'platform.DeclareIncident',
           await rt.command(rt.lookup('platform.DeclareIncident'), securityAdmin.actor, {
             kind: 'service',
-            title: 'Sample workspace slowdown in the seeded demo world',
+            title: 'Sample workspace slowdown in the seeded preview world',
             status: 'investigating',
             impact: 'minor',
             affectedComponents: ['workspace'],
             whatItMeans: 'Sample incident: the workspace was slow to load for some people. Work log time during the incident is credited.',
             workLogCredit: true,
-            idempotencyKey: stableId(rt.seed, 'demo-incident'),
+            idempotencyKey: stableId(rt.seed, 'preview-incident'),
           }) as never,
         ) as { incidentId: string; ref: string };
         ctx.expect(
@@ -518,7 +518,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
             incidentId: incident.incidentId,
             status: 'identified',
             body: 'Sample update: the cause was identified and a fix is being applied.',
-            idempotencyKey: stableId(rt.seed, 'demo-incident-update'),
+            idempotencyKey: stableId(rt.seed, 'preview-incident-update'),
           }),
         );
         ctx.expect(
@@ -526,7 +526,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
           await rt.command(rt.lookup('platform.ResolveIncident'), securityAdmin.actor, {
             incidentId: incident.incidentId,
             body: 'Sample resolution: the workspace is responding normally again and credited time has been recorded.',
-            idempotencyKey: stableId(rt.seed, 'demo-incident-resolve'),
+            idempotencyKey: stableId(rt.seed, 'preview-incident-resolve'),
           }),
         );
         const [resolved] = await rt.sql<{ status: string; work_log_credit: boolean; updates: string }>(

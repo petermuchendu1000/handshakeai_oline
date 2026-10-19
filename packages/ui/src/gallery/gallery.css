@@ -212,7 +212,7 @@
   flex-direction: column;
   gap: var(--pa-space-1);
 }
-.g-dot-demo {
+.g-dot-sample {
   display: inline-flex;
   align-items: center;
   gap: var(--pa-space-2);

@@ -3,7 +3,7 @@
  * `vetting.CheckEligibility` return.
  *
  * M-13 answers from data rather than from a hard-coded list, which is right and is also why it 500ed: with no
- * database `runQuery` throws, and the page could not reach its own empty state. In a demo build it now answers
+ * database `runQuery` throws, and the page could not reach its own empty state. In a preview build it now answers
  * from `content/eligibility.json`.
  *
  * Only reachable under `COMMITMENT_GATES=claimed`, refused when `ENVIRONMENT=production`.
@@ -16,7 +16,7 @@ import type { CheckEligibility, ListJurisdictionEligibility } from '@pantheons/c
 import type { z } from 'zod';
 import seedJson from '../../../content/eligibility.json';
 import { EligibilitySeedSchema, type EligibilitySeed } from '../../../content/schema';
-import { demoBuild } from './commitments';
+import { previewBuild } from './commitments';
 
 export type JurisdictionList = z.output<typeof ListJurisdictionEligibility.output>;
 export type EligibilityAnswer = z.output<typeof CheckEligibility.output>;
@@ -38,9 +38,9 @@ function answerOf(row: EligibilitySeed['rows'][number]): EligibilityAnswer & { c
   };
 }
 
-/** The published rows, grouped, or null outside a demo build. */
-export function demoJurisdictions(): JurisdictionList | null {
-  if (!demoBuild()) return null;
+/** The published rows, grouped, or null outside a preview build. */
+export function previewJurisdictions(): JurisdictionList | null {
+  if (!previewBuild()) return null;
   const of = (state: EligibilitySeed['rows'][number]['eligibility']) =>
     eligibilitySeed.rows
       .filter((r) => r.eligibility === state)
@@ -62,8 +62,8 @@ export function demoJurisdictions(): JurisdictionList | null {
  * One country's answer. A country with no published row is `not_possible` and `listed: false`: Mercor's rule,
  * which we adopted, is that the list is finite and silence is a no.
  */
-export function demoEligibility(countryCode: string): EligibilityAnswer | null {
-  if (!demoBuild()) return null;
+export function previewEligibility(countryCode: string): EligibilityAnswer | null {
+  if (!previewBuild()) return null;
   const row = eligibilitySeed.rows.find((r) => r.countryCode === countryCode);
   if (row) return answerOf(row);
   return {

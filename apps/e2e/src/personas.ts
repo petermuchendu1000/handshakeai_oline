@@ -1,8 +1,8 @@
 /**
  * The persona contract between this suite and the `e2e` seed profile (33 §3.5, §7.9).
  *
- * 33 §3.5 defines the profile as "`demo` plus fixed personas with stored login states for Playwright",
- * and `main.yml` calls `pnpm run --if-present seed --profile=e2e`. Neither `e2e` nor `demo` exists in
+ * 33 §3.5 defines the profile as "`preview` plus fixed personas with stored login states for Playwright",
+ * and `main.yml` calls `pnpm run --if-present seed --profile=e2e`. Neither `e2e` nor `preview` exists in
  * `tooling/seed` today (only `minimal` and `slice`), so every persona below resolves to nothing and the
  * tests that need one are marked `test.fixme` with that blocker named in the title.
  *
@@ -138,7 +138,7 @@ export class MissingPersona extends Error {
         `persona "${key}" is not configured: neither ${variable} nor an entry for it in`,
         `${seedEnvLocation()}.`,
         `This suite does not invent fixtures. The persona comes from the \`e2e\` seed profile`,
-        `(33 §3.5: "\`demo\` plus fixed personas with stored login states for Playwright"), which writes`,
+        `(33 §3.5: "\`preview\` plus fixed personas with stored login states for Playwright"), which writes`,
         `that dotenv file; run \`pnpm seed --profile=e2e\` against a local Supabase.`,
         `Needed for: ${PERSONAS[key].goldenAction}.`,
         `World: ${PERSONAS[key].world.join('; ')}.`,

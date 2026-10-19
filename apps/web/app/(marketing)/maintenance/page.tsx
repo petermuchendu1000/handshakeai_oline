@@ -4,6 +4,7 @@ import { GetServiceStatus } from '@pantheons/contracts/platform';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
 import { MarketingSite } from '../_components/site';
+import { previewServiceStatus } from '../_lib/status-preview';
 import { t, tDynamic } from '../../_platform/messages';
 
 /**
@@ -39,8 +40,24 @@ const WINDOW_TONE: Readonly<Record<string, 'standing' | 'notice' | 'review' | 'r
 
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
+/**
+ * Run a query, or answer null when it cannot run at all. `runQuery` throws while it is being called, inside
+ * `getDb()`, rather than from the promise it returns, so this page 500ed instead of reaching the "no window is
+ * scheduled" state below. The call has to sit inside a `try`.
+ */
+async function attempt<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run();
+  } catch {
+    return null;
+  }
+}
+
 export default async function Page() {
-  const result = await runQuery(GetServiceStatus, anon(), {});
+  const answer = await attempt(() => runQuery(GetServiceStatus, anon(), {}));
+  // With no database there is no window to report, so a preview build answers from the seeded quarter.
+  const preview = previewServiceStatus();
+  const result = answer?.ok === true ? { ok: true as const, value: answer.value } : preview === null ? { ok: false as const } : { ok: true as const, value: preview };
   const when = (iso: string) => formatDate(iso, { timeZone: 'UTC' });
 
   if (!result.ok) {
@@ -72,7 +89,9 @@ export default async function Page() {
                 {tDynamic(`S-08.status.${w.status}`, 'S-08.status.scheduled')}
               </StatusChip>
               <dl className="pa-facts">
-                <dt>{t('S-08.facts.started')}</dt>
+                {/* A window that has not begun has not started: "Started 25 Oct" above an "Upcoming" chip
+                    read as though the outage were already running. */}
+                <dt>{t(w.status === 'scheduled' ? 'S-08.facts.starts' : 'S-08.facts.started')}</dt>
                 <dd>
                   <time dateTime={w.startsAt}>{when(w.startsAt)}</time>
                 </dd>

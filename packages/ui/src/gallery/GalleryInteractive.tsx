@@ -5,7 +5,7 @@ import { ToastButton, ToastProvider } from '../components/Toast';
 import { Field, Input } from '../components/Field';
 import { useState } from 'react';
 
-/** Client island for the gallery: dialog and toast demos (functions cannot cross the server boundary). */
+/** Client island for the gallery: dialog and toast samples (functions cannot cross the server boundary). */
 export function GalleryInteractive() {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);

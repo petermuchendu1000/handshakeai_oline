@@ -19,7 +19,7 @@ import {
 } from '../schema';
 import { hourlyEquivalent, payUnits, pricedUnits } from '../rates';
 import { GetPublicLedger } from '@pantheons/contracts/ledger';
-import { edition, editionAsQueryAnswer } from '../../app/(marketing)/_lib/ledger-demo';
+import { edition, editionAsQueryAnswer } from '../../app/(marketing)/_lib/ledger-preview';
 
 const root = new URL('..', import.meta.url).pathname;
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(root, rel), 'utf8'));

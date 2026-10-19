@@ -54,7 +54,7 @@ export interface LegalSource {
 /**
  * The text a two-variant value contributes to canonical legal copy: always the variant the site shows before
  * anything flips (rule 1 above). A gate contributes its pre-live wording and a launch pair its pre-launch
- * wording, so neither a claimed commitment nor a demo build can move a hash a signature is pinned to.
+ * wording, so neither a claimed commitment nor a preview build can move a hash a signature is pinned to.
  */
 export function plainText(value: LegalText): string {
   if (typeof value === 'string') return value;

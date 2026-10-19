@@ -2,7 +2,7 @@
  * The seeded service status, in the shapes `platform.GetServiceStatus` and `platform.ListIncidents` return.
  *
  * S-12 already degrades: with no answer it shows "status unavailable". It never got there, because `runQuery`
- * throws when there is no database to reach, so the page 500ed. In a demo build it answers from
+ * throws when there is no database to reach, so the page 500ed. In a preview build it answers from
  * `content/service-status.json`.
  *
  * Only reachable under `COMMITMENT_GATES=claimed`, refused when `ENVIRONMENT=production`.
@@ -15,7 +15,7 @@ import { GetServiceStatus, ListIncidents } from '@pantheons/contracts/platform';
 import type { z } from 'zod';
 import seedJson from '../../../content/service-status.json';
 import { ServiceStatusSeedSchema, type ServiceStatusSeed } from '../../../content/schema';
-import { demoBuild } from './commitments';
+import { previewBuild } from './commitments';
 
 export type ServiceStatus = z.output<typeof GetServiceStatus.output>;
 export type Incidents = z.output<typeof ListIncidents.output>;
@@ -49,8 +49,8 @@ function incidents(): Incidents {
   })));
 }
 
-export function demoServiceStatus(): ServiceStatus | null {
-  if (!demoBuild()) return null;
+export function previewServiceStatus(): ServiceStatus | null {
+  if (!previewBuild()) return null;
   const windows = statusSeed.maintenance.map((w, index) => ({
     windowId: seededId(index, 850),
     title: w.title,
@@ -73,7 +73,7 @@ export function demoServiceStatus(): ServiceStatus | null {
 }
 
 /** The recent history, newest first. */
-export function demoIncidents(): Incidents | null {
-  if (!demoBuild()) return null;
+export function previewIncidents(): Incidents | null {
+  if (!previewBuild()) return null;
   return [...incidents()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }

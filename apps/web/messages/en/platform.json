@@ -93,6 +93,7 @@
   "S-08.header.title": "We are doing planned maintenance",
   "S-08.header.lede": "Here is when we expect to be back and what it means for your work.",
   "S-08.facts.started": "Started",
+  "S-08.facts.starts": "Starts",
   "S-08.facts.expectedBack": "Expected back",
   "S-08.facts.affected": "What is affected",
   "S-08.facts.announced": "Announced",

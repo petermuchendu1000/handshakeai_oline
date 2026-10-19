@@ -113,7 +113,7 @@ All 39 rows in `ops.commitment_parameters` are `status = 'proposed'`, and the re
    only the `ops`, `legal` and `finance` owners. The second approver must come from a different function, so
    they can be any of the other three.
 
-   This is why the seeded demonstration world cannot model C6 at all: it seeds no `research` persona, so
+   This is why the seeded preview world cannot model C6 at all: it seeds no `research` persona, so
    01b skips C6 and the Open Ledger stays unpublishable even in a world built to show the system working.
 
 This is the second human for two-person controls (§5) becoming a hard blocker rather than a future one: the Open Ledger is one of the three things we point at as proof the company is honest, and it cannot publish anything until these are approved.
@@ -155,7 +155,7 @@ engagement, so no listing, no application, no placement, no brief and no pay lin
    United Kingdom, where the entity is incorporated (D-02, ADR-0015), but it is your decision and counsel's,
    not the build's.
    The local seeded world lists the United Kingdom through that same command as a **synthetic** staff persona,
-   purely so the demonstration journey can run; that is not a sign-off and nothing in production reads it.
+   purely so the preview journey can run; that is not a sign-off and nothing in production reads it.
 
 ## 4h. Six engagement terms an offer must state and nothing records (measured 16 October 2026)
 

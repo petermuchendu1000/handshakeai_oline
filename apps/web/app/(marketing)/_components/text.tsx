@@ -6,7 +6,7 @@
 import { Gate, Table, Td, Th } from '@pantheons/ui';
 import type { ReactNode } from 'react';
 import { isLaunched, type Block, type Gated, type Launched, type Text } from '../../../content/schema';
-import { combinedClaimability, demoBuild } from '../_lib/commitments';
+import { combinedClaimability, previewBuild } from '../_lib/commitments';
 
 /**
  * `**like this**` inside a catalogue string renders as `<strong>`.
@@ -44,10 +44,10 @@ export function CopyGate({ value, as = 'span' }: { value: Gated; as?: 'span' | '
 
 /**
  * A sentence that changes at launch (`isLaunched`): the pre-launch wording, or the running wording
- * in a demo build. Chosen on the server, so only one of the two ever reaches the HTML.
+ * in a preview build. Chosen on the server, so only one of the two ever reaches the HTML.
  */
 function launchedText(value: Launched): string {
-  return demoBuild() ? value.live : value.prelaunch;
+  return previewBuild() ? value.live : value.prelaunch;
 }
 
 /** Inline text: a plain string, a gated string, or a sentence that changes at launch. */

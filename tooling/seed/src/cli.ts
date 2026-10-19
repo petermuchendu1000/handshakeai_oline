@@ -5,7 +5,7 @@
  *
  * Profiles: `minimal` (§3.5's "reference data, two tenants, one persona per actor kind"; what the `db` job of
  * `pr.yml` and `main.yml` seeds before `turbo run test:int`) and `slice` (the vertical slice of 90 §7, which the
- * documents do not describe but which the capture scripts and the screenshot runs depend on). `demo` and `e2e`
+ * documents do not describe but which the capture scripts and the screenshot runs depend on). `preview` and `e2e`
  * are specified in §3.5 and not implemented; asking for one says so rather than silently seeding something else.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { createRuntime, type SeedRuntime } from './composition';
 import type { Persona } from './personas';
 import { bootstrapSteps } from './profiles/bootstrap';
-import { demoSteps } from './profiles/demo';
+import { previewSteps } from './profiles/preview';
 import { e2eDotenv, e2eSteps, type E2eWorld } from './profiles/e2e';
 import { minimalSteps } from './profiles/minimal';
 import { sliceSteps } from './profiles/slice';
@@ -22,17 +22,17 @@ import { printSummary, runSteps, type Step } from './steps';
 /** Every profile produces its steps and a world; the world's personas are written out in one shape for all of them. */
 type ProfileFactory = (rt: SeedRuntime) => { steps: readonly Step[]; world: { personas: Record<string, Persona> } };
 
-const PROFILES: Readonly<Record<string, ProfileFactory>> = { minimal: minimalSteps, demo: demoSteps, e2e: e2eSteps, slice: sliceSteps };
+const PROFILES: Readonly<Record<string, ProfileFactory>> = { minimal: minimalSteps, preview: previewSteps, e2e: e2eSteps, slice: sliceSteps };
 
 /**
  * Specified in 33 §3.5 but not built; named here so an unknown-profile message tells the whole truth. All four
  * profiles now exist, so it is empty, kept because the next profile the documents specify should land here
  * before it lands in `PROFILES`, rather than answering "unknown profile" as if the documents had never named it.
  *
- * `demo` and `e2e` are only partly built, which is deliberate and visible rather than quiet: the areas and
+ * `preview` and `e2e` are only partly built, which is deliberate and visible rather than quiet: the areas and
  * personas they cannot supply are steps that FAIL naming the fixtures they owe and the defect that blocks them,
  * so each profile's summary is its own work list and its exit code stays 1 until the world is whole. See the
- * headers of `profiles/demo.ts` and `profiles/e2e.ts`.
+ * headers of `profiles/preview.ts` and `profiles/e2e.ts`.
  */
 const SPECIFIED_BUT_UNBUILT: Readonly<Record<string, string>> = {};
 
@@ -115,7 +115,7 @@ if (profile === 'e2e') {
 /**
  * Non-zero on a FAILED step only, never on a SKIP.
  *
- * A skip is a gap this profile already knows about and names (a §3.5 `demo` area or an `e2e` persona blocked on a
+ * A skip is a gap this profile already knows about and names (a §3.5 `preview` area or an `e2e` persona blocked on a
  * defect or a founder decision); a failure is the seeder breaking. Exiting 1 on a skip conflated the two, and it
  * broke CI rather than informing it: the `e2e` job of `pr.yml` runs `seed --profile=e2e` inside a `bash -e` step,
  * so a scorecard exit of 1 aborted the step before Playwright ran and the job died reporting that

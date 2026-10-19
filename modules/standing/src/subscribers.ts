@@ -120,7 +120,7 @@ const payConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
  * `maxAttempts` and dead-lettering, so the hand-off never happened and nothing downstream of it ran:
  *
  * - `work.CreditOutageTime` (C14, `TIME-CREDIT/outage`): a resolved incident carrying `work_log_credit` credited
- *   no one's Work log. Found by `demo`'s §3.5 Platform area, which resolves exactly such an incident.
+ *   no one's Work log. Found by `preview`'s §3.5 Platform area, which resolves exactly such an incident.
  * - `staffing.QualifyReferral` (`REFERRAL`): an accepted submission never qualified the referral that produced
  *   it, so the referral bonus 17 accrues from `staffing.referral.qualified` was never payable.
  * - `staffing.LeavePanel` (`PANEL`): a completed account deletion left the practitioner on their panels, a C15

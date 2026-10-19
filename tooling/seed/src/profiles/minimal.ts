@@ -3,7 +3,7 @@
  * (33 §3.5 Profiles row). The precondition the `db` job of `pr.yml` and `main.yml` seeds before
  * `turbo run test:int`: the smallest world in which a module integration run has a real tenant, a real staff
  * actor, a real practitioner and a real lab member to point at. It is NOT a journey, nothing applies, no brief
- * exists, no money moves; `slice` is the vertical slice and `demo` is the world.
+ * exists, no money moves; `slice` is the vertical slice and `preview` is the world.
  *
  * Every Seeder rule of §3.5 is met here, and the four that bite are met like this:
  *
@@ -196,7 +196,7 @@ export function minimalSteps(rt: SeedRuntime): { steps: readonly Step[]; world: 
           { key: 'practitioner', displayName: 'Practitioner', host: 'app' },
           // Staff grants: only what minimal's own fixtures need. `delivery_lead` holds `projects:write`, which
           // `labs.CreateProject` checks; `data_owner` holds `commitments:configure` and
-          // `commitment_parameters:configure`, which step 01b needs. §3.5 asks `demo`, not `minimal`, for "one
+          // `commitment_parameters:configure`, which step 01b needs. §3.5 asks `preview`, not `minimal`, for "one
           // staff persona per staff role".
           { key: 'staff', displayName: 'Delivery Lead', host: 'ops', staffRoles: ['delivery_lead', 'data_owner'], team: 'delivery' },
           // The second staff persona exists because a two-person control cannot be exercised by one person: the
@@ -375,9 +375,9 @@ export function minimalSteps(rt: SeedRuntime): { steps: readonly Step[]; world: 
         if (!rows[0]) throw new StepFailure('no iam.lab_memberships row for the lab-member persona (the lab_admin role is missing from iam.roles)');
         ctx.note(`lab member ${p('lab-member').userId} of ${tenant.name} (${tenant.labOrgId}): membership ${rows[0].id} ${rows[0].status}`);
         // Example Lab B deliberately has no member: §3.5 asks `minimal` for one persona per actor kind, and it is
-        // `demo` that asks for "two tenants with every lab role". A cross-tenant denial test needs only the
+        // `preview` that asks for "two tenants with every lab role". A cross-tenant denial test needs only the
         // second tenant to exist, which it does.
-        ctx.note('Example Lab B has no member by design (the "every lab role in both tenants" fixture is demo\'s)');
+        ctx.note('Example Lab B has no member by design (the "every lab role in both tenants" fixture is preview\'s)');
       },
     },
 

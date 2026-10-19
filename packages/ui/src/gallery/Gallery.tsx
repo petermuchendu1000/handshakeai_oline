@@ -117,7 +117,7 @@ export type GalleryProps = {
 
 /**
  * Every @pantheons/ui component on one page, in one theme. Server-rendered; only the
- * Tabs, dialog and toast demos hydrate. All values are labelled samples.
+ * Tabs, dialog and toast samples hydrate. All values are labelled samples.
  */
 export function Gallery({ theme, themeHrefs, shellHref, environment }: GalleryProps) {
   const contrast = checkContrast([theme]);
@@ -401,7 +401,7 @@ export function Gallery({ theme, themeHrefs, shellHref, environment }: GalleryPr
             </div>
             <div className="g-row">
               {standingStates.map((s) => (
-                <span key={s} className="g-dot-demo">
+                <span key={s} className="g-dot-sample">
                   <StandingBadge status={s} variant="dot" />{' '}
                   <span className="pa-caption">Rail dot</span>
                 </span>

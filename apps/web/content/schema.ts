@@ -56,7 +56,7 @@ function normaliseVariant(text: string): string {
  * use. A commitment gate is the wrong tool for them, because none of them is a commitment: nothing
  * in A-27 says whether the doors are open. Writing both variants into the catalogue puts the same
  * discipline on them as on a gate. `prelaunch` is what the site says today. `live` is what the same
- * sentence says once we are running, and it reaches a page only in a demo build, which is refused
+ * sentence says once we are running, and it reaches a page only in a preview build, which is refused
  * outright when `ENVIRONMENT=production`.
  *
  * It is not an escape hatch from the gates: a launch pair carrying a commitment phrase fails the
@@ -681,3 +681,33 @@ export const ServiceStatusSeedSchema = z
     message: 'an incident reference appears once',
   });
 export type ServiceStatusSeed = z.infer<typeof ServiceStatusSeedSchema>;
+
+/* The method behind each published figure (M-21) ------------------------------------------ */
+
+/**
+ * What a figure counts, what it divides by, and what it leaves out.
+ *
+ * M-21 is the page a reader reaches from "How this is measured" under any figure on the site. The exclusions
+ * are the part that matters: a figure is only as honest as the rows it drops, so every method states them.
+ */
+export const MetricMethodSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    effectiveFromQuarter: z.string().regex(/^\d{4}-Q[1-4]$/),
+    methods: z.record(
+      z.string().regex(/^LG-[A-Z0-9]+(-[A-Z0-9]+)*$/),
+      z.strictObject({
+        unitLabel: z.string().min(1),
+        numerator: z.string().min(20),
+        denominator: z.string().min(20).nullable(),
+        inclusionRules: z.string().min(20),
+        exclusionRules: z.string().min(20),
+      }),
+    ),
+    /** The pages that show the figure, by blueprint ID, so a change to a method knows who it reaches. */
+    consumers: z.record(z.string().regex(/^LG-[A-Z0-9]+(-[A-Z0-9]+)*$/), z.array(z.string().regex(/^[MSEWLA]-\d{2}$/)).min(1)),
+  })
+  .refine((m) => Object.keys(m.consumers).every((k) => k in m.methods), {
+    message: 'every metric with consumers has a method',
+  });
+export type MetricMethod = z.infer<typeof MetricMethodSchema>;

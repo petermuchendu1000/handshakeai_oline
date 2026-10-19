@@ -95,12 +95,12 @@ Phase 1 accounts (Workers Paid, Anthropic, entity, bank, Stripe live, Wise, star
 | 5 | `apps/web` (OpenNext, edge middleware host routing and `/__surface` chooser, `env.ts`, public-config script, `/api/health`, Sentry, error pages S-06 and S-07) and `apps/jobs` (one cron calling relay and dispatcher stubs, queue consumer stubs) | `pnpm preview:worker` serves `/api/health`; `wrangler deploy --dry-run` size check passes |
 | 6 | `.github/workflows`: `ci.yml`, `main.yml`, `deploy-production.yml`, `backup.yml`, `restore-drill.yml`, `weekly.yml`, `staging-reset.yml`; `dependabot.yml` | A PR runs `verify`; a merge to `main` deploys to staging |
 | 7 | Wiring: Doppler service tokens, Better Stack monitors, Sentry cron and uptime monitors, Cloudflare Access on staging and previews | A test alert reaches the founder by email |
-| 8 | `tooling/seed` (profiles `minimal`, `demo`, `e2e`, canaries) and `apps/e2e` (`smoke`, `js-off`, `a11y`, `privacy` projects) against the skeleton | e2e smoke passes on `main` |
+| 8 | `tooling/seed` (profiles `minimal`, `preview`, `e2e`, canaries) and `apps/e2e` (`smoke`, `js-off`, `a11y`, `privacy` projects) against the skeleton | e2e smoke passes on `main` |
 | 9 | First production backup and first restore drill (empty database), including the deletion-replay step (ADR-0028) | `restore-drill.yml` passes; H4 green |
 
 ### 3.3 CI and environments
 
-- **Environments** follow `33` §4.1: local (Docker Supabase, fakes), CI (ephemeral local Supabase per job), preview (per PR, `pr-<n>` alias, Cloudflare Access), staging (`main`, shared `pantheons-staging`, demo seed, weekly reset, cron on for `environment_scope = 'all'` schedules, R-140) and production (founder-dispatched deploys only, ADR-0032).
+- **Environments** follow `33` §4.1: local (Docker Supabase, fakes), CI (ephemeral local Supabase per job), preview (per PR, `pr-<n>` alias, Cloudflare Access), staging (`main`, shared `pantheons-staging`, preview seed, weekly reset, cron on for `environment_scope = 'all'` schedules, R-140) and production (founder-dispatched deploys only, ADR-0032).
 - **CI** is `33` §5: `verify` on every PR (lint, typecheck, unit, property, contract, architecture, copy lint, test IDs, migration lint, gitleaks, contract schema diff), `db` on non-draft PRs that touch data, preview and e2e on demand. Budget ≈ 1,450 of 2,000 free minutes (R-150); the 70% alert is wired in M1 with `platform.check_quota_usage`.
 - **Production** is created in M0 but receives no real user data until M11. The first production deploy proves `deploy-production.yml` end to end: gate → backup → migrate → deploy → verify.
 
@@ -204,7 +204,7 @@ The full step-by-step slice, with commands, events, tables and tests, is §7. Th
 | **Commitments (controls true)** | C7 (Work-First Intake: no admission beyond forecast demand; waits published and never shortened), C8 complete (AI summary labelled and never decides), C15 (no ID images or biometrics stored, R-091), C13 partial (sector shown on listings) |
 | **Decisions first** | D-02 (jurisdictions and contracting model: drives E-08, M-13), D-15 (sanction-region wording on S-11), D-41 (forecast policy), D-42 (credential registries per field and country), D-43 (Didit and Anthropic contracts before live use), D-46 (taxonomy owner), D-08 (retention for CVs and vendor data, provisional values R-132), D-72 (proctored listings on the board), D-74 (client disclosure on listings). Non-blocking: D-51, D-52, D-69, D-70 |
 | **ADRs** | ADR-0012 (LLM use: labelled AI assist, no-training terms, per-route model by eval) before E-02; ADR-0014 (search on Postgres FTS, Meilisearch trigger) with the M-04 filters |
-| **Definition of done** | A demo applicant uploads a CV and sees parsed, editable fields labelled as AI-assisted; passes Didit sandbox; a credential is verified by a staff persona on A-04 with method and evidence; M-13 answers from `vetting.jurisdiction_eligibility` and the rail table, never hard-coded countries; with demand set to zero the next admission becomes a waitlist place with a published expected wait. No ID image exists in Storage or `webhook_inbox` (canary scan) |
+| **Definition of done** | A preview applicant uploads a CV and sees parsed, editable fields labelled as AI-assisted; passes Didit sandbox; a credential is verified by a staff persona on A-04 with method and evidence; M-13 answers from `vetting.jurisdiction_eligibility` and the rail table, never hard-coded countries; with demand set to zero the next admission becomes a waitlist place with a published expected wait. No ID image exists in Storage or `webhook_inbox` (canary scan) |
 
 ### 4.5 M5 · Demand: labs, Standards and engagements (weeks 19–23)
 
@@ -444,7 +444,7 @@ gantt
 
 ### 7.1 What it proves
 
-That nine modules (11, 12, 13, 14, 15, 16, 17, 22, 26, with 10 and 18 underneath) compose through the outbox exactly as `32` §3 describes; that the trust kernel holds under real use (every decision has a named human and a DR, every paid minute becomes a pay line, nothing is updated in place); and that a practitioner can see why they were paid what they were paid. It is also the founder's first demo for a prospective lab.
+That nine modules (11, 12, 13, 14, 15, 16, 17, 22, 26, with 10 and 18 underneath) compose through the outbox exactly as `32` §3 describes; that the trust kernel holds under real use (every decision has a named human and a DR, every paid minute becomes a pay line, nothing is updated in place); and that a practitioner can see why they were paid what they were paid. It is also the founder's first preview for a prospective lab.
 
 ### 7.2 Preconditions (seed profile `slice`)
 
@@ -698,7 +698,7 @@ v1 ends about May 2028 at the current pace [est]. Count: 8 + 4 + 18 + 4 + 16 = 5
 | RR-04 | **Two-person controls cannot run** because only one human exists | Certain before M8 / high | Contracted external reviewers from April 2027 (R-087); A-27 keeps affected commitments pre-live until they exist | Reviewer contracts unsigned at M8 start |
 | RR-05 | **Specification size versus a solo build** (132 MVP pages, ~400 tables) | High / high | Thin-then-widen slices; tables in final shape; v1 surfaces behind flags; levers in §6.3 need Design and Exec sign-off | A milestone over its buffer by more than a week |
 | RR-06 | **Documents drift while `35` edits land in parallel** | Medium / medium | `35` overrides until edited; each milestone starts by checking the edit-plan batch for its files; new conflicts go to `_integration_notes.md` | A module document still contradicting a resolution when its milestone starts |
-| RR-07 | **No first lab by launch** (no revenue, no real engagement for the private beta) | Medium / high | First-lab conversations from Feb 2027 with the M3 slice as the demo; M-43 live early on staging for design partners; SOW template and wind-down estimate ready in M5 | No scoping call booked by May 2027 |
+| RR-07 | **No first lab by launch** (no revenue, no real engagement for the private beta) | Medium / high | First-lab conversations from Feb 2027 with the M3 slice as the preview; M-43 live early on staging for design partners; SOW template and wind-down estimate ready in M5 | No scoping call booked by May 2027 |
 | RR-08 | **Legal and classification uncertainty** (D-02, C20, tax) | Medium / high | Single-entity contractor default, jurisdictions as data; counsel engaged by April 2027; jurisdictions without an opinion closed on M-13 | Counsel quote or scope not agreed by April 2027 |
 | RR-09 | **Payout rail gaps or Stripe Global Payouts access delayed** | High in some regions / medium | Rail table per country (K5); Wise as gap rail; launch with the countries we can pay, stated on M-13 | Access request pending more than 4 weeks |
 | RR-10 | **Free-tier ceiling reached unnoticed** (Supabase 500 MB, Resend 100/day, Actions minutes, Better Stack slots) | Medium / medium | `platform.check_quota_usage` alerts at 70%; job-run rollup (R-139); triggers in §12 | Any 70% alert |

@@ -9,7 +9,7 @@ import { Banner } from '@pantheons/ui';
 import type { ReactNode } from 'react';
 import type { LegalDocument } from '../../../content/schema';
 import { t } from '@/i18n/messages';
-import { demoBuild } from '../_lib/commitments';
+import { previewBuild } from '../_lib/commitments';
 import { MarketingSite } from './site';
 import { Blocks, T } from './text';
 
@@ -93,10 +93,10 @@ export function DraftNotice() {
 }
 
 export function EntityDetails() {
-  // The two rows are placeholders until there is a company to name. A demo of the finished site shows no field
+  // The two rows are placeholders until there is a company to name. A preview of the finished site shows no field
   // at all rather than a bracket: an empty row says the same "not yet" the draft notice says, and a number
   // invented to fill it would be a fabricated record, which is the one thing a legal page must never carry.
-  if (demoBuild()) return null;
+  if (previewBuild()) return null;
   return (
     <dl className="mk-dl mk-dl--compact">
       <div className="mk-dl__row">
@@ -130,11 +130,11 @@ export function LegalDocumentView({
   after?: ReactNode;
   audience?: 'practitioners' | 'labs';
 }) {
-  // A demo of the finished site reads as a document in force: no draft banner, an effective date rather than
+  // A preview of the finished site reads as a document in force: no draft banner, an effective date rather than
   // "Not set", and a version without the word Draft beside it. The real build keeps every one of them, and
-  // `demoBuild()` is refused outright when ENVIRONMENT=production, so a live page cannot pass itself off as
+  // `previewBuild()` is refused outright when ENVIRONMENT=production, so a live page cannot pass itself off as
   // signed. The document's status is told once, in the chrome, and never repeated in the text.
-  const inForce = demoBuild();
+  const inForce = previewBuild();
   return (
     <MarketingSite
       audience={audience}

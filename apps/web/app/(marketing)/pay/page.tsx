@@ -5,7 +5,7 @@ import { MoneyAmount, Table, Td, Th } from '@pantheons/ui';
 import { definePage } from '../../../content/schema';
 import json from '../../../content/pages/m-10-pay.json';
 import { MetricList } from '../_components/metrics';
-import { demoPaySheet } from '../_lib/pay-sheet-demo';
+import { previewPaySheet } from '../_lib/pay-sheet-preview';
 import { StandardPage } from '../_components/sections';
 import { MarketingSite } from '../_components/site';
 import type { ActorContext } from '@pantheons/kernel';
@@ -47,7 +47,7 @@ export const metadata: Metadata = { title: page.meta.title, description: page.me
 
 export default async function Page() {
   // `runQuery` throws rather than answering when there is no database to reach, so the page could never
-  // reach its own empty state: it 500ed. In a demo build the seeded sheet stands in; otherwise the slots
+  // reach its own empty state: it 500ed. In a preview build the seeded sheet stands in; otherwise the slots
   // stay empty, which is what this page was always written to do.
   let sheet: Awaited<ReturnType<typeof runQuery<typeof GetPublicPaySheet>>> | null = null;
   try {
@@ -55,7 +55,7 @@ export default async function Page() {
   } catch {
     sheet = null;
   }
-  const data = sheet?.ok ? sheet.value : demoPaySheet();
+  const data = sheet?.ok ? sheet.value : previewPaySheet();
   const cards = data?.method?.cards ?? [];
   const schedule = data?.schedule;
 

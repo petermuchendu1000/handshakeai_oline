@@ -3,7 +3,7 @@
  *
  * M-31 and M-32 both read that one query, and both 500ed for the familiar reason: `runQuery` throws when there
  * is no database to reach, so neither page could get to the "library unavailable" state it was written for.
- * In a demo build they answer from `content/diligence.json` instead.
+ * In a preview build they answer from `content/diligence.json` instead.
  *
  * Only reachable under `COMMITMENT_GATES=claimed`, refused when `ENVIRONMENT=production`.
  *
@@ -15,7 +15,7 @@ import type { ListDiligenceDocuments, DiligenceCategory } from '@pantheons/contr
 import type { z } from 'zod';
 import seedJson from '../../../content/diligence.json';
 import { DiligenceSeedSchema, type DiligenceSeed } from '../../../content/schema';
-import { demoBuild } from './commitments';
+import { previewBuild } from './commitments';
 
 export type DiligenceDocuments = z.output<typeof ListDiligenceDocuments.output>;
 
@@ -27,11 +27,11 @@ function seededId(index: number): string {
 }
 
 /**
- * The published rows in the categories a page asks for, or null outside a demo build. An empty category list
+ * The published rows in the categories a page asks for, or null outside a preview build. An empty category list
  * means every row, which is what the query itself does.
  */
-export function demoDiligence(categories: readonly DiligenceCategory[]): DiligenceDocuments | null {
-  if (!demoBuild()) return null;
+export function previewDiligence(categories: readonly DiligenceCategory[]): DiligenceDocuments | null {
+  if (!previewBuild()) return null;
   const wanted = new Set<string>(categories);
   return {
     items: diligenceSeed.rows

@@ -6,7 +6,7 @@ import { GetPublicLedger } from '@pantheons/contracts/ledger';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
 import { MarketingSite } from '../_components/site';
-import { demoLedger, type PublicLedger } from '../_lib/ledger-demo';
+import { previewLedger, type PublicLedger } from '../_lib/ledger-preview';
 import { t } from './_lib/messages';
 
 /**
@@ -25,15 +25,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const sp = await searchParams;
   // `runQuery` throws rather than answering when there is no database to reach, which is every build of this
   // marketing surface today. A page about publishing figures should degrade into what it can show, not 500.
-  // In a demo build that is the seeded edition; otherwise it is the empty state below.
+  // In a preview build that is the seeded edition; otherwise it is the empty state below.
   let r: Awaited<ReturnType<typeof runQuery<typeof GetPublicLedger>>> | null = null;
   try {
     r = await runQuery(GetPublicLedger, anon(), sp.q ? { quarter: sp.q } : {});
   } catch {
     r = null;
   }
-  const demo = r?.ok ? null : demoLedger();
-  if (demo) return <Edition v={demo} />;
+  const preview = r?.ok ? null : previewLedger();
+  if (preview) return <Edition v={preview} />;
   if (!r || !r.ok)
     return (
       <MarketingSite audience="practitioners" currentHref="/ledger">

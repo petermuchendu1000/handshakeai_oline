@@ -1,5 +1,5 @@
 /**
- * Profile `e2e`, "`demo` plus fixed personas with stored login states for Playwright" (33 §3.5 Profiles row),
+ * Profile `e2e`, "`preview` plus fixed personas with stored login states for Playwright" (33 §3.5 Profiles row),
  * which `main.yml` line 116 already asks for by name (`pnpm run --if-present seed --profile=e2e`) inside the step
  * that runs `apps/e2e`.
  *
@@ -39,7 +39,7 @@ import type { SeedRuntime } from '../composition';
 import { stableId } from '../determinism';
 import { bindPractitioner, createPersona, type Persona } from '../personas';
 import { StepFailure, StepSkipped, type Step } from '../steps';
-import { demoSteps, type DemoWorld } from './demo';
+import { previewSteps, type DemoWorld } from './preview';
 
 type E2ePersonaKey = 'applicant' | 'practitioner' | 'referee' | 'lab_admin' | 'ops_pay_preparer' | 'ops_pay_approver' | 'ops_standards';
 
@@ -47,9 +47,9 @@ type E2ePersonaKey = 'applicant' | 'practitioner' | 'referee' | 'lab_admin' | 'o
  * The seven personas of `apps/e2e/src/personas.ts`, each with the golden action it exists for, the world that
  * action needs (the harness's own words), and how its identity is made here.
  *
- * `seeds` is the staff persona of `demo` this one reuses, or `null` when the identity is created here. Reusing
- * `demo`'s staff is not a shortcut: `ops_pay_preparer` and `ops_pay_approver` MUST be two different natural
- * people or the 25 §4.12 separation-of-duties assertion is vacuous, and `demo` already proves several distinct
+ * `seeds` is the staff persona of `preview` this one reuses, or `null` when the identity is created here. Reusing
+ * `preview`'s staff is not a shortcut: `ops_pay_preparer` and `ops_pay_approver` MUST be two different natural
+ * people or the 25 §4.12 separation-of-duties assertion is vacuous, and `preview` already proves several distinct
  * eligible `finance_approver`s with live, scoped grants. Note 25 §4.12 marks `pay.run`'s "Different team" as
  * **no**, so two people from `finance` is correct rather than a violation.
  */
@@ -58,7 +58,7 @@ interface E2ePersonaSpec {
   readonly surface: 'app' | 'labs' | 'ops';
   readonly goldenAction: string;
   readonly world: string;
-  /** A `demo` persona key to reuse, or null to create the identity in this profile. */
+  /** A `preview` persona key to reuse, or null to create the identity in this profile. */
   readonly reuses: string | null;
   /** Null when this persona's world can be built today; otherwise the defect that stops it. */
   readonly worldBlockedBy: string | null;
@@ -139,7 +139,7 @@ export interface E2eWorld extends DemoWorld {
 }
 
 export function e2eSteps(rt: SeedRuntime): { steps: readonly Step[]; world: E2eWorld } {
-  const base = demoSteps(rt);
+  const base = previewSteps(rt);
   const world: E2eWorld = Object.assign(base.world, { e2ePersonas: {}, e2eBlockers: {} } satisfies Pick<E2eWorld, 'e2ePersonas' | 'e2eBlockers'>);
   const corr = (): string => rt.newId();
 
@@ -160,7 +160,7 @@ export function e2eSteps(rt: SeedRuntime): { steps: readonly Step[]; world: E2eW
         for (const spec of E2E_PERSONAS) {
           if (spec.reuses !== null) {
             const existing = world.personas[spec.reuses];
-            if (!existing) throw new StepFailure(`${spec.key} reuses demo persona ${spec.reuses}, which was not created (an earlier step failed)`);
+            if (!existing) throw new StepFailure(`${spec.key} reuses preview persona ${spec.reuses}, which was not created (an earlier step failed)`);
             world.e2ePersonas[spec.key] = existing.email;
             ctx.note(`${spec.key} → ${spec.reuses} (${existing.email})`);
             continue;

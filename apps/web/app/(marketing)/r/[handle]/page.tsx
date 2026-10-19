@@ -16,19 +16,32 @@ export const dynamic = 'force-dynamic';
 
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
+/**
+ * Run a query, or answer null when it cannot run at all. `runQuery` throws while it is being called, inside
+ * `getDb()`, rather than from the promise it returns, so a handle nobody holds answered 500 instead of the
+ * "no such record" state below. A Practice Record that does not exist is a not-found, never a server error.
+ */
+async function attempt<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run();
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
   const { handle } = await params;
-  const r = await runQuery(GetPublicRecord, anon(), { handle });
-  if (!r.ok || r.value.state !== 'enabled' || !r.value.masthead) return { title: t('E-36.notFound'), robots: { index: false } };
+  const r = await attempt(() => runQuery(GetPublicRecord, anon(), { handle }));
+  if (!r?.ok || r.value.state !== 'enabled' || !r.value.masthead) return { title: t('E-36.notFound'), robots: { index: false } };
   const name = r.value.masthead.holderName ?? r.value.masthead.recordRef;
   return { title: name, robots: { index: r.value.isIndexable, follow: r.value.isIndexable } };
 }
 
 export default async function Page({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const r = await runQuery(GetPublicRecord, anon(), { handle });
+  const r = await attempt(() => runQuery(GetPublicRecord, anon(), { handle }));
 
-  if (!r.ok || r.value.state === 'not_found') {
+  if (!r?.ok || r.value.state === 'not_found') {
     return <main className="pa-container"><PageHeader title={t('E-36.notFound')} /><EmptyState title={t('E-36.notFound')} icon="info">{t('E-36.notFound.body')}</EmptyState></main>;
   }
   if (r.value.state === 'not_shared' || r.value.state === 'released') {

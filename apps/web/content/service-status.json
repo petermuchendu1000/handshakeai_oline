@@ -62,7 +62,7 @@
       "affectedComponents": ["workspace", "work_log", "client_portal"],
       "affectedHosts": ["app", "labs"],
       "announceFrom": "2026-10-18T09:00:00.000Z",
-      "deadlineShiftSeconds": 86400
+      "deadlineShiftSeconds": 3600
     }
   ]
 }

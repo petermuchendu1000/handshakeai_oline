@@ -16,24 +16,24 @@ import type { Claimability } from '@pantheons/ui';
 import type { Commitment } from '../../../content/schema';
 
 /**
- * True when this build is a demo of the finished site rather than the site itself.
+ * True when this build is a preview of the finished site rather than the site itself.
  *
  * It turns the live side of every copy gate on, and it is what lets the Open Ledger band show
  * seeded figures instead of an empty frame. Production is refused outright, which is the whole
  * point: a fabricated median on a page about publishing real pay would be the exact lie the
  * Ledger exists to prevent.
  */
-export function demoBuild(): boolean {
-  return demoGatesOn();
+export function previewBuild(): boolean {
+  return previewGatesOn();
 }
 
-function demoGatesOn(): boolean {
+function previewGatesOn(): boolean {
   if (process.env.COMMITMENT_GATES !== 'claimed') return false;
   return process.env.ENVIRONMENT !== 'production';
 }
 
 export function commitmentClaimability(_commitment: Commitment): Claimability {
-  return demoGatesOn() ? 'claimed' : 'not_claimable';
+  return previewGatesOn() ? 'claimed' : 'not_claimable';
 }
 
 /** A gate over several commitments is live only when every one of them is claimed. */

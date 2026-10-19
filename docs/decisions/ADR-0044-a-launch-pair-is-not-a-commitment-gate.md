@@ -7,14 +7,14 @@
   remember what we said"_, about the draft notice on the legal documents, and then _"address all
   other pages remaining"_), recorded for everyone who writes a page before it opens.
 - **Related:** ADR-0032 (a gate renders one variant on the server), `23` CNT-GATE,
-  `apps/web/app/(marketing)/_lib/commitments.ts` (`demoBuild`).
+  `apps/web/app/(marketing)/_lib/commitments.ts` (`previewBuild`).
 
 ## Context
 
 The site is written before it opens, and it says so in about fifty places: applications are not
 open, the agreement is a draft, those subprocessors are the ones we plan to use, no project has run
-yet. That honesty is right, and it is also the reason the site cannot be walked through: a demo of
-a finished product that announces on every other page that nothing has happened yet is not a demo
+yet. That honesty is right, and it is also the reason the site cannot be walked through: a preview of
+a finished product that announces on every other page that nothing has happened yet is not a preview
 of anything.
 
 Three mechanisms already existed, and none of them fits.
@@ -23,11 +23,11 @@ Three mechanisms already existed, and none of them fits.
   claimable. None of these sentences is a commitment. Nothing in A-27 says whether the doors are
   open, so gating "Applications are not open yet" behind C7 would make the register mean two things
   at once, and the register is the thing a reader is supposed to be able to check.
-- **`demoBuild()` in a component**, which is how the legal document chrome hides its draft notice.
+- **`previewBuild()` in a component**, which is how the legal document chrome hides its draft notice.
   That works for chrome, which is code. It does not reach a sentence in a catalogue, and the rule
   of this codebase is that every UI string lives in a catalogue, never in JSX (`00` §13).
 - **Rewriting the sentence** so it reads as running. Cheapest, and wrong: the real build would then
-  claim applications are open. A page that lies in production to look good in a demo is the exact
+  claim applications are open. A page that lies in production to look good in a preview is the exact
   trade this project exists to refuse.
 
 ## Decision
@@ -39,7 +39,7 @@ Three mechanisms already existed, and none of them fits.
 ```
 
 `prelaunch` is what the site says today. `live` is what the same sentence says once we are running,
-and it reaches a page only in a demo build. `demoBuild()` is refused outright when
+and it reaches a page only in a preview build. `previewBuild()` is refused outright when
 `ENVIRONMENT=production`, so the live wording cannot reach a production page by configuration.
 
 **2. It is not an escape hatch from the gates.** A launch pair is not marked gated when the
@@ -52,7 +52,7 @@ defect ADR-0032 was written for.
 
 **4. The canonical legal text hashes the pre-launch variant.** `modules/content` hashes a gate's
 pre-live variant so a claimed commitment cannot move a hash that a signature is pinned to
-(`legal-render.ts` rule 1). A launch pair follows the same rule for the same reason: a demo build
+(`legal-render.ts` rule 1). A launch pair follows the same rule for the same reason: a preview build
 must not move the hash of a document someone signed.
 
 **5. It is available wherever a page string is.** `TextSchema` carries it, so blocks, cards,
