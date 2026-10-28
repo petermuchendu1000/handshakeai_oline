@@ -44,8 +44,25 @@ a tracked file. Run it before committing.
 3. `.gitignore` blocks `.env*`, `secrets/`, `*.pem`, `*.key` and `.dev.vars`
    as a backstop; the real defence is keeping the file outside the repo.
 
+## DNS
+
+DNS is managed through Cloudflare. All 25 zones are delegated to Cloudflare
+nameservers, and the registrar API is not used.
+
+```bash
+python3 scripts/dns.py zones                             # what's on the account
+python3 scripts/dns.py export pantheonsai.com            # capture live state
+python3 scripts/dns.py plan  dns/pantheonsai.com.yaml    # read-only diff
+python3 scripts/dns.py apply dns/pantheonsai.com.yaml --confirm
+```
+
+A zone's desired state lives in `dns/<zone>.yaml`. `plan` only reads; `apply`
+changes nothing without `--confirm`, and never deletes a record whose
+`(type, name)` group is absent from the state file unless you also pass
+`--prune`. See [docs/DNS.md](docs/DNS.md).
+
 ## Current connection status
 
 See [docs/CONNECTIONS.md](docs/CONNECTIONS.md) for the verified status of all
-17 checks, which Cloudflare credential to use for what, and the two known
-blockers (Namecheap IP allowlisting, Anthropic workspace provisioning).
+17 checks, which Cloudflare credential to use for what, and the one remaining
+blocker (Anthropic workspace provisioning).

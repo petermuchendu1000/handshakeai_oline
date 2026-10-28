@@ -1,7 +1,7 @@
 # Service connections
 
 Verified on 2026-10-28 by `scripts/verify_connections.py`.
-**15 passing · 1 warning · 1 blocked.**
+**16 passing · 1 warning.**
 
 Run it yourself:
 
@@ -44,7 +44,7 @@ PostHog analytics event). Add `--only name1,name2` to run a subset.
 | Cal.com | ✅ | v2, user `cosialm22-o7q0xn` |
 | LiveKit | ✅ | RoomService reachable |
 | Anthropic | ⚠️ | Authenticates, cannot serve inference |
-| Namecheap | ❌ | Blocked by IP allowlisting |
+| Cloudflare DNS | ✅ | 25 zones; records read/write verified |
 
 ## Notes that affect how you write code against these
 
@@ -124,26 +124,12 @@ header cannot be populated and every inference call fails with HTTP 400. This
 is a workspace-provisioning problem, not a credits problem. **Cloudflare
 Workers AI is the configured LLM backend** and is confirmed working.
 
-### Namecheap — blocked, and not by a bad key
+### DNS is on Cloudflare, not the registrar
 
-Namecheap validates the **observed source IP** of each request against an
-account allowlist. This host egresses from a rotating pool across
-`160.79.106.0/24`: every request leaves from a different address, so no
-`ClientIp` value can match, and the address changes again between retries.
-Measured across 8 consecutive attempts, 8 distinct source IPs were observed.
+All 25 zones are `active` on Cloudflare nameservers, so Cloudflare is already
+authoritative and DNS automation goes through its API. The registrar API has
+been dropped and its credentials removed — it validated the observed source
+IP against an allowlist, which cannot work from a host with rotating egress.
 
-The API key itself has not been disproven — it has never been reachable
-enough to test. Three ways forward, best first:
-
-1. **Manage DNS through Cloudflare.** 20+ zones are already on Cloudflare and
-   the global key works, so DNS automation needs no Namecheap API at all.
-   Namecheap then stays a registrar you touch by hand for renewals and
-   nameserver changes.
-2. **Run registrar calls from a fixed-IP host** — a small VPS or a Cloudflare
-   Zero Trust egress IP — and allowlist that one address.
-3. **Allowlist the range** under Profile → Tools → API Access. Namecheap
-   takes individual addresses rather than CIDR blocks, and this pool is
-   shared infrastructure outside your control, so this is the weakest option.
-
-`scripts/verify_connections.py` reports the observed IPs on each run, so the
-check starts passing the moment any of these is in place.
+`CLOUDFLARE_API_TOKEN` holds zone and DNS read/write, so DNS automation does
+not need the global key. See [DNS.md](DNS.md).

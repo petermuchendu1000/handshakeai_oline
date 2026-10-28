@@ -19,8 +19,8 @@ import base64
 import json
 import os
 import sys
+import pathlib
 import time
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +37,7 @@ from _secure import (  # noqa: E402
 )
 
 TIMEOUT = 30
+STATE_DIR = pathlib.Path(__file__).resolve().parents[1] / "dns"
 PASS, FAIL, WARN, SKIP = "PASS", "FAIL", "WARN", "SKIP"
 
 
@@ -301,92 +302,49 @@ def check_r2() -> Result:
 
 
 # --------------------------------------------------------------------------
-# Namecheap
+# Cloudflare DNS (replaces the registrar API for DNS automation)
 # --------------------------------------------------------------------------
 
-def _public_ip() -> str:
-    for url, parse in (
-        ("https://cloudflare.com/cdn-cgi/trace",
-         lambda t: dict(l.split("=", 1) for l in t.strip().splitlines()
-                        if "=" in l).get("ip", "")),
-        ("https://api.ipify.org", lambda t: t.strip()),
-        ("https://checkip.amazonaws.com", lambda t: t.strip()),
-    ):
-        resp = _req("GET", url)
-        if not isinstance(resp, Exception) and resp.status_code == 200:
-            try:
-                ip = parse(resp.text)
-                if ip:
-                    return ip
-            except Exception:  # noqa: BLE001
-                continue
-    return ""
+@check("cloudflare-dns")
+def check_dns() -> Result:
+    """Confirm the DNS automation credential can read zones and records.
 
+    DNS is managed through Cloudflare rather than the registrar, so this is
+    the check that gates DNS automation.
+    """
+    from cloudflare_dns import CloudflareDNS, CloudflareError
 
-@check("namecheap")
-def check_namecheap() -> Result:
-    ip = _public_ip()
-    if not ip:
-        return Result("namecheap", FAIL, "could not determine this host's public IP")
-
-    params = {
-        "ApiUser": os.environ.get("NAMECHEAP_API_USER", ""),
-        "ApiKey": os.environ.get("NAMECHEAP_API_KEY", ""),
-        "UserName": os.environ.get("NAMECHEAP_USERNAME", ""),
-        "ClientIp": ip,
-        "Command": "namecheap.domains.getList",
-        "PageSize": "20",
-    }
-    resp = _req("GET", "https://api.namecheap.com/xml.response", params=params)
-    if isinstance(resp, Exception):
-        return Result("namecheap", FAIL, f"transport error: {type(resp).__name__}",
-                      {"client_ip": ip})
     try:
-        root = ET.fromstring(resp.text)
-    except ET.ParseError:
-        return Result("namecheap", FAIL, "non-XML response",
-                      {"client_ip": ip, "body": scrub(resp.text)[:200]})
+        client = CloudflareDNS()
+        zones = client.zones()
+    except CloudflareError as exc:
+        return Result("cloudflare-dns", FAIL, f"cannot list zones: {exc}")
 
-    ns = {"nc": "http://api.namecheap.com/xml.response"}
-    if root.attrib.get("Status") == "OK":
-        domains = [d.attrib.get("Name") for d in root.iterfind(".//nc:Domain", ns)]
-        return Result("namecheap", PASS, f"{len(domains)} domain(s) on the account",
-                      {"client_ip": ip, "domains": domains[:20]},
-                      working_config="api.namecheap.com (production)")
+    if not zones:
+        return Result("cloudflare-dns", FAIL, "no zones visible to this token")
 
-    errors = [f"{e.attrib.get('Number')}: {e.text}"
-              for e in root.iterfind(".//nc:Error", ns)]
-    joined = "; ".join(errors) or "unknown error"
+    active = [z for z in zones if z.get("status") == "active"]
+    off_cloudflare = [z["name"] for z in zones if z.get("status") != "active"]
 
-    if "1011150" not in joined:
-        return Result("namecheap", FAIL, joined, {"client_ip": ip})
+    # Reading records proves DNS scope; listing zones alone does not.
+    probe = (active or zones)[0]["name"]
+    try:
+        records = client.records(probe)
+    except CloudflareError as exc:
+        return Result("cloudflare-dns", FAIL,
+                      f"zone list works but DNS records are denied: {exc}",
+                      {"hint": "token needs Zone:DNS:Read (and :Edit to apply)"})
 
-    # 1011150 is "Invalid request IP". Namecheap validates the *observed*
-    # source address against an account allowlist, and reports it back to us.
-    # This host egresses from a rotating pool, so the address differs between
-    # the IP lookup and the API call, and again on every retry. Report the
-    # pool so it can be allowlisted or routed around.
-    observed = set()
-    for err in errors:
-        for token in err.replace(":", " ").split():
-            parts = token.split(".")
-            if len(parts) == 4 and all(p.isdigit() for p in parts):
-                observed.add(token)
-    sample = sorted(observed | {ip})
-    prefix = ".".join(sample[0].split(".")[:3]) + ".0/24" if sample else "unknown"
+    managed = sorted(p.stem for p in STATE_DIR.glob("*.yaml")) if \
+        STATE_DIR.exists() else []
 
     return Result(
-        "namecheap", FAIL, joined,
-        {"ip_we_sent": ip,
-         "ip_namecheap_observed": sorted(observed) or ["n/a"],
-         "egress_pool": prefix,
-         "why": "this host's outbound IP rotates per request, so no single "
-                "ClientIp can match the observed source",
-         "remediation": (
-             f"Either allowlist the egress range {prefix} under Namecheap "
-             "Profile > Tools > API Access, run registrar calls from a "
-             "fixed-IP host, or manage DNS through Cloudflare (already "
-             "authenticated) and keep Namecheap for registrar actions only")})
+        "cloudflare-dns", PASS,
+        f"{len(active)} of {len(zones)} zone(s) active; DNS records readable",
+        {"probe_zone": f"{probe} ({len(records)} records)",
+         "state_files": managed or "none yet — run scripts/dns.py export <zone>",
+         "not_active": off_cloudflare or "none"},
+        working_config="CLOUDFLARE_DNS_API_TOKEN / CLOUDFLARE_API_TOKEN")
 
 
 # --------------------------------------------------------------------------
@@ -822,7 +780,7 @@ def main() -> int:
     register_env(
         "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_GLOBAL_API_KEY", "CLOUDFLARE_TOKEN_VALUE",
         "CLOUDFLARE_WORKERS_API_TOKEN", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
-        "NAMECHEAP_API_KEY", "SUPABASE_ACCESS_TOKEN", "SUPABASE_DB_URL",
+        "CLOUDFLARE_DNS_API_TOKEN", "SUPABASE_ACCESS_TOKEN", "SUPABASE_DB_URL",
         "RESEND_API_KEY", "SENTRY_ORG_TOKEN", "POSTHOG_PROJECT_API_KEY",
         "POSTHOG_PERSONAL_API_KEY", "BETTERSTACK_API_TOKEN",
         "DOPPLER_PERSONAL_TOKEN", "DIDIT_API_KEY", "CALCOM_API_KEY",

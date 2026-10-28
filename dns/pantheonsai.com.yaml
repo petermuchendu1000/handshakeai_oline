@@ -1,0 +1,47 @@
+# Desired DNS state. Edit, then:
+#   python3 scripts/dns.py plan /home/user/handshakeai_oline/dns/pantheonsai.com.yaml
+#   python3 scripts/dns.py apply /home/user/handshakeai_oline/dns/pantheonsai.com.yaml --confirm
+zone: pantheonsai.com
+records:
+- type: A
+  name: '@'
+  content: 66.241.125.64
+  proxied: true
+- type: AAAA
+  name: '@'
+  content: 2a09:8280:1::1a8:f8ce:0
+  proxied: true
+- type: TXT
+  name: resend._domainkey
+  content: '"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDYYSMvMlmBw7Is1C/QUJ8bLTuFct9jzZQoBlZ68lSgfSwvZyG1smGvzJOAek6tqlKYtrWidayWNo9wz9xa4a49MdY5jLFd1XCETq+RRsr2yeMy8kMVAOWOCvLPszmi9AXVCuwl07cScsZ9qXkWadL4jknL2n+gphs8ddlM2i2IVwIDAQAB"'
+  ttl: 3600
+- type: CNAME
+  name: rsend
+  content: rsend-euw1.forge.rmta.net
+  proxied: false
+  ttl: 3600
+- type: CNAME
+  name: send
+  content: send.forge.rmta.net
+  proxied: false
+  ttl: 3600
+- type: AAAA
+  name: staging-app
+  content: '100::'
+  proxied: true
+- type: AAAA
+  name: staging-labs
+  content: '100::'
+  proxied: true
+- type: AAAA
+  name: staging-ops
+  content: '100::'
+  proxied: true
+- type: AAAA
+  name: staging
+  content: '100::'
+  proxied: true
+- type: CNAME
+  name: www
+  content: pantheonsai.com
+  proxied: true
