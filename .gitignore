@@ -1,0 +1,28 @@
+# Secrets — never commit. The live credential file lives outside this repo
+# entirely (session scratchpad); these patterns are a second line of defence.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+.dev.vars
+.wrangler/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+.next/
+dist/
+build/
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
